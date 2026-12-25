@@ -1760,6 +1760,70 @@ function renderGoal(totals, month) {
   byId('goal-copy').textContent = goal ? money(net)+' de '+money(goal)+' · '+progress+'% da meta líquida'
     : 'Defina uma meta de lucro após custos para acompanhar o mês.';
 }
+function performanceRows(month) {
+  const settled = ledger.movements.filter(row=>row.kind==='entry' && isSettled(row) && cashDay(row).startsWith(month));
+  const pending = ledger.movements.filter(row=>row.kind==='entry' && !isSettled(row) && row.day.startsWith(month));
+  const totalStake = settled.reduce((sum,row)=>sum+toReais(row,row.amount),0);
+  const totalProfit = settled.reduce((sum,row)=>sum+cashImpact(row),0);
+  const wins = settled.filter(row=>cashImpact(row)>0).length;
+  const losses = settled.filter(row=>cashImpact(row)<0).length;
+  const zero = settled.length-wins-losses;
+  const averageProfit = settled.length ? Math.round(totalProfit/settled.length) : 0;
+  const biggestWin = settled.reduce((best,row)=>Math.max(best,cashImpact(row)),0);
+  const biggestLoss = settled.reduce((worst,row)=>Math.min(worst,cashImpact(row)),0);
+  const pendingExposure = pending.reduce((sum,row)=>sum+toReais(row,row.amount),0);
+  const byHouse = new Map();
+  for (const row of settled) {
+    if (!row.legs) continue;
+    let legs;
+    try { legs=JSON.parse(row.legs); } catch { continue; }
+    for (const leg of legs) {
+      if (leg.status!=='confirmed' || !['won','lost','void'].includes(leg.result) || !leg.house) continue;
+      const stake=Number(leg.stake);
+      const rate=leg.currency==='BRL'?10000:Number(leg.rate_brl);
+      if (!Number.isFinite(rate) || rate<=0) continue;
+      let legProfit=0;
+      if (leg.result==='lost') {
+        if (!Number.isFinite(stake)) continue;
+        legProfit=-stake;
+      } else if (leg.result==='won') {
+        if (leg.net_profit!=null) legProfit=Number(leg.net_profit);
+        else {
+          const odds=Number(String(leg.odds||'').replace(',','.'));
+          if (!Number.isFinite(stake) || !Number.isFinite(odds)) continue;
+          legProfit=stake*(odds-1);
+        }
+      }
+      if (!Number.isFinite(legProfit)) continue;
+      const amount=Math.round(legProfit*rate/10000);
+      const current=byHouse.get(leg.house)||{profit:0,bets:0,wins:0,losses:0};
+      current.profit+=amount; current.bets++;
+      if (leg.result==='won') current.wins++;
+      if (leg.result==='lost') current.losses++;
+      byHouse.set(leg.house,current);
+    }
+  }
+  const rows=[
+    ['--- Indicadores de desempenho ---',''],
+    ['Entradas liquidadas no período',String(settled.length)],
+    ['Entradas com lucro',String(wins)],
+    ['Entradas com prejuízo',String(losses)],
+    ['Entradas zeradas',String(zero)],
+    ['Taxa de entradas positivas',settled.length?((wins/settled.length)*100).toLocaleString('pt-BR',{maximumFractionDigits:2})+'%':'—'],
+    ['ROI realizado sobre o valor aplicado',totalStake?(totalProfit/totalStake*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%':'—'],
+    ['Lucro médio por entrada liquidada',money(averageProfit)],
+    ['Maior lucro em uma entrada',money(biggestWin)],
+    ['Maior prejuízo em uma entrada',money(biggestLoss)],
+    ['Exposição em entradas pendentes',money(pendingExposure)],
+    ['--- Resultado por casa (pernas com resultado informado) ---','']
+  ];
+  const houses=[...byHouse.entries()].sort((a,b)=>b[1].profit-a[1].profit);
+  if (!houses.length) rows.push(['Sem dados suficientes de resultado por casa','']);
+  else for (const [house,data] of houses) {
+    rows.push([house+' · '+data.bets+' pernas · '+data.wins+' ganhos / '+data.losses+' perdas',money(data.profit)]);
+  }
+  return rows;
+}
 function reportRows(month) {
   const t = calculate(month);
   const goal = ledger.settings['goal:'+month];
@@ -1789,7 +1853,8 @@ function reportRows(month) {
     ['Aportes',money(t.deposits)],
     ['Retiradas',money(t.withdrawals)],
     ['Saldo final',money(t.balance)],
-    ['Meta de lucro líquido',goal ? money(goal) : 'A definir']
+    ['Meta de lucro líquido',goal ? money(goal) : 'A definir'],
+    ...performanceRows(month)
   ];
 }
 const reportDialog = byId('report-dialog');
