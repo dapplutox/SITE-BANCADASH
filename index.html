@@ -1811,7 +1811,7 @@ async function loadEntryPrints() {
   printCount = prints.length;
   printList.replaceChildren(...prints.map((print,index)=>{
     const item = node('details','','print-item');
-    item.append(node('summary',(index+1)+'. '+print.name));
+    item.append(node('summary',(index+1)+'. '+print.name+' · ID '+print.id.slice(0,8)));
     const remove = node('button','Remover print','quiet');
     remove.type = 'button';
     remove.addEventListener('click',async()=>{
