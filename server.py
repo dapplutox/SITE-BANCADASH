@@ -1531,7 +1531,7 @@ class BancadashHandler(BaseHTTPRequestHandler):
             else:
                 profit = 0
                 settled_day = None
-            connection.execute(
+            cursor = connection.execute(
                 """
                 UPDATE movements SET status = ?, profit = ?, settled_day = ?, updated_at = ?
                 WHERE id = ? AND user_id = ? AND kind = 'entry'
