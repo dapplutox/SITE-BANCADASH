@@ -1,0 +1,3208 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bancadash • Gestão de arbitragem esportiva</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script>
+const themeQuery = matchMedia('(prefers-color-scheme: dark)');
+let selectedTheme;
+try { selectedTheme = localStorage.getItem('panel-theme'); } catch {}
+function applyTheme() {
+  document.documentElement.dataset.theme = selectedTheme === 'dark' || selectedTheme === 'light'
+    ? selectedTheme : themeQuery.matches ? 'dark' : 'light';
+}
+applyTheme();
+</script>
+<style>
+:root {
+  font: 16px Inter, system-ui, sans-serif;
+  color-scheme: light;
+  color: var(--ink);
+  background: var(--page);
+  --page: #fcf9f3;
+  --surface: #fff;
+  --subtle: #f4ebdf;
+  --active: #f8efdd;
+  --accent: #956631;
+  --primary-border: #ddc38d;
+  --primary-hover: #efdaa4;
+  --secondary-hover: #b89d83;
+  --error: #923747;
+  --backdrop: #362b2355;
+  --chart-fill: #f7ebd2;
+  --profit-ink: #184734;
+  --profit-fill: #e2f0e7;
+  --profit-border: #b6d1bf;
+  --loss-ink: #842b38;
+  --loss-fill: #fae9eb;
+  --loss-border: #e5bfc5;
+  --neutral-ink: #594637;
+  --neutral-fill: #f2ebe1;
+  --neutral-border: #dfd2c5;
+  --ink: #362b23;
+  --muted: #6c5a4a;
+  --line: #e7ddd0;
+  --butter: #f5e5b7;
+  --brown: #67452c;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #191613;
+  --surface: #231e1a;
+  --subtle: #2c251f;
+  --active: #33291f;
+  --ink: #f4eae0;
+  --muted: #cdbbae;
+  --line: #514439;
+  --butter: #44331f;
+  --brown: #f0c991;
+  --accent: #dfb27a;
+  --primary-border: #89643b;
+  --primary-hover: #543e25;
+  --secondary-hover: #947356;
+  --error: #ffb9bf;
+  --backdrop: #080605b8;
+  --chart-fill: #3b2d20;
+  --profit-ink: #a9edc2;
+  --profit-fill: #203b2c;
+  --profit-border: #476c55;
+  --loss-ink: #ffc1c7;
+  --loss-fill: #45282e;
+  --loss-border: #80535a;
+  --neutral-ink: #ebd9c7;
+  --neutral-fill: #302820;
+  --neutral-border: #5a4b3d;
+}
+#theme-toggle { display: inline-flex; align-items: center; gap: 5px; min-width: 44px; min-height: 44px; }
+#theme-icon { font-size: 1rem; line-height: 1; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: .55; cursor: wait; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+header { border-bottom: 1px solid var(--line); background: var(--surface); }
+.bar, main { max-width: 1160px; margin: auto; padding-inline: 32px; }
+.bar { min-height: 64px; display: flex; align-items: center; gap: 30px; flex-wrap: wrap; }
+.brand { display: grid; gap: 2px; padding-block: 8px; font-weight: 700; letter-spacing: -.035em; white-space: nowrap; }
+.brand small { font-size: .8125rem; font-weight: 400; color: var(--muted); letter-spacing: normal; }
+nav, .account, .controls, .form-actions { display: flex; align-items: center; gap: 8px; }
+nav { align-self: stretch; }
+.account { margin-left: auto; }
+.nav, .quiet, .chip { background: transparent; border: 0; color: var(--muted); padding: 8px; font-size: .875rem; }
+.nav { border-bottom: 2px solid transparent; }
+.nav[aria-current=page] { border-bottom-color: var(--brown); color: var(--ink); font-weight: 650; }
+.quiet:hover, .nav:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+a.quiet { text-decoration: none; }
+main { padding-block: 40px 64px; }
+.intro, .section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.intro { margin-bottom: 26px; }
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(1.8rem, 4vw, 2.3rem); line-height: 1.14; font-weight: 650; letter-spacing: -.05em; }
+h2 { font-size: 1.0625rem; font-weight: 650; letter-spacing: -.015em; }
+p { color: var(--muted); line-height: 1.5; }
+.controls { flex-wrap: wrap; }
+button.primary, .secondary, input, select {
+  padding: 8px 11px;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+button.primary, .secondary { font-size: .875rem; font-weight: 625; }
+button.primary { background: var(--butter); border-color: var(--primary-border); color: var(--brown); }
+.primary:hover { background: var(--primary-hover); }
+.secondary:hover { border-color: var(--secondary-hover); }
+.metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-block: 1px solid var(--line); padding-block: 17px; }
+.metric { padding: 0 16px; min-width: 0; border-left: 1px solid var(--line); }
+.metric:first-child { padding-left: 0; border-left: 0; }
+.metric span { display: block; font-size: .875rem; color: var(--muted); }
+.metric strong { display: block; font-size: clamp(1.15rem, 2.4vw, 1.65rem); font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.04em; margin-block: 5px; overflow-wrap: anywhere; }
+.metric:first-child strong { color: var(--brown); }
+.grid { display: grid; grid-template-columns: 1.75fr 1fr; gap: 32px; border-bottom: 1px solid var(--line); }
+.panel { padding-block: 24px; min-width: 0; }
+.grid .panel + .panel { border-left: 1px solid var(--line); padding-left: 24px; }
+.chart-head p, .section-head p { font-size: .875rem; margin-top: 4px; }
+.summary { margin: 8px 0 0; }
+.summary div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.summary div:last-child { border: 0; }
+.summary dt { color: var(--muted); font-size: .875rem; }
+.summary dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.chart { margin-top: 12px; }
+.chart svg { display: block; width: 100%; height: 139px; }
+.axis { display: flex; justify-content: space-between; color: var(--muted); }
+.axis, .chart-note { font-size: .875rem; }
+.chart-note { margin-top: 6px; }
+.table-wrap { overflow: auto; margin-top: 13px; }
+table { border-collapse: collapse; width: 100%; white-space: nowrap; }
+th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--line); font-size: .875rem; }
+th { font-weight: 600; color: var(--muted); background: var(--subtle); }
+.description { white-space: normal; min-width: 140px; }
+.entry-edit { position: sticky; left: 0; z-index: 1; }
+td.entry-edit { background: var(--page); }
+.entry-edit button { min-height: 36px; }
+.entry-edit button + button, .actions button + button { margin-left: 4px; }
+#houses { border-top: 1px solid var(--line); }
+.wallet-address { font-family: ui-monospace, monospace; }
+.money { text-align: right; font-variant-numeric: tabular-nums; }
+.positive { color: var(--brown); }
+.negative, .error { color: var(--error); }
+.empty { padding-block: 19px; border-top: 1px solid var(--line); }
+.tag { color: var(--muted); }
+.actions { text-align: right; }
+dialog { border: 1px solid var(--line); border-radius: 8px; padding: 24px; width: min(480px,calc(100% - 24px)); color: var(--ink); background: var(--surface); }
+dialog::backdrop { background: var(--backdrop); }
+form { display: grid; gap: 14px; margin-top: 16px; }
+label { display: grid; gap: 5px; font-size: .875rem; font-weight: 600; }
+input, select { min-width: 0; }
+.form-actions { justify-content: flex-end; margin-top: 6px; }
+.error, .date-filter { font-size: .875rem; }
+.status { margin-bottom: 16px; }
+.date-filter { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+[hidden] { display: none !important; }
+@media (max-width: 780px) {
+  .grid { grid-template-columns: 1fr; gap: 0; }
+  .grid .panel + .panel { border-left: 0; border-top: 1px solid var(--line); padding-left: 0; }
+  .metrics { grid-template-columns: repeat(2,minmax(0, 1fr)); row-gap: 16px; }
+  .metric:nth-child(odd) { padding-left: 0; border-left: 0; }
+}
+#login-panel { max-width: 450px; }
+#login-panel h1 { margin-bottom: 10px; }
+#auth-form { margin-block: 22px 12px; }
+#auth-form small { color: var(--muted); font-weight: 400; }
+#auth-controls { flex-wrap: wrap; }
+#claim-note { margin-top: 14px; }
+#surebet-panel, #converter { border-top: 1px solid var(--line); }
+#fx-form { max-width: 440px; }
+.fx-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#fx-result { display: block; margin-block: 18px 6px; font-size: 1.65rem; font-weight: 650; color: var(--brown); }
+#surebet-import { border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+#surebet-import summary { cursor: pointer; font-weight: 600; }
+#surebet-import label { margin-block: 10px; }
+#surebet-panel form { max-width: 620px; }
+.import-paste { font: inherit; width: 100%; border: 1px solid var(--line); border-radius: 5px; padding: 8px 11px; resize: vertical; }
+.surebet-source { margin-top: 6px; color: var(--muted); }
+.surebet-source pre { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 42ch; }
+.leg-row { border: 1px solid var(--line); padding: 9px; margin-top: 8px; }
+.leg-row .fx-pair { margin-top: 8px; }
+.leg-row label { min-width: 0; }
+#entry-details summary { cursor: pointer; font-weight: 600; }
+#add-leg { margin-top: 8px; }
+#entry-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-top: 12px; }
+#goal-progress { width: 100%; accent-color: var(--brown); }
+#goal-panel { border-bottom: 1px solid var(--line); }
+#goal-copy { margin-block: 8px; }
+.print-button { display: block; margin-top: 5px; padding-left: 0; text-decoration: underline; text-underline-offset: 3px; }
+#print-dialog { width: min(640px,calc(100% - 24px)); max-height: calc(100dvh - 24px); }
+#print-list { display: grid; gap: 10px; margin-top: 10px; }
+.print-item { border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+.print-item summary { cursor: pointer; overflow-wrap: anywhere; }
+.print-item img { display: block; max-width: 100%; max-height: 50vh; object-fit: contain; margin-block: 8px; }
+#dialog { max-height: calc(100dvh - 24px); }
+@media (max-width: 680px) {
+  .bar, main { padding-inline: 16px; }
+  .bar { gap: 4px 12px; padding-block: 10px 0; }
+  .bar nav { order: 3; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 3px; width: 100%; }
+  .nav { min-height: 44px; padding-inline: 3px; line-height: 1.2; }
+  .nav[aria-current=page] { background: var(--active); }
+  .account { gap: 2px; min-width: 0; }
+  .account .chip { overflow-wrap: anywhere; }
+  main { padding-block: 26px 48px; }
+  .intro { display: grid; gap: 17px; margin-bottom: 21px; }
+  #period-control label, #period-control input { width: 100%; }
+  .section-head { align-items: flex-start; gap: 12px; }
+  .section-head > .controls { display: flex; width: 100%; gap: 8px; }
+  .section-head > .controls button { flex: 1 1 auto; }
+  .section-head button[data-modal="entry"] { order: -1; flex-basis: 100%; }
+  .metrics { gap: 10px; border: 0; padding: 0; }
+  .metrics .metric { border: 1px solid var(--line); border-radius: 9px; background: var(--surface); padding: 12px; }
+  .metrics.cash-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .cash-metrics .metric:first-child { grid-column: 1/-1; }
+  .balance-toggle { min-width: 44px; min-height: 44px; }
+  .profit-tile .profit-footer { align-items: flex-start; }
+  .summary dd { min-width: 0; overflow-wrap: anywhere; }
+  .metric strong { margin-block: 4px; }
+  .panel { padding-block: 21px; }
+  #entry-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+  #entry-filters label:first-child { grid-column: 1/-1; }
+  #entry-filters input, #entry-filters select { width: 100%; }
+  #clear-filters { align-self: end; justify-self: end; }
+  button.primary, .secondary, button.quiet, input:not([type="checkbox"]), select { min-height: 44px; }
+  input, select, textarea { font-size: 1rem; }
+  dialog, #print-dialog { width: calc(100% - 20px); max-height: calc(100dvh - 20px); padding: 17px; }
+  dialog form { gap: 15px; }
+  .form-actions { flex-wrap: wrap; }
+  .form-actions button { flex: 1 1 auto; }
+  .table-wrap { overflow: visible; }
+  .mobile-cards { position: relative; display: block; width: 100%; white-space: normal; }
+  .mobile-cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .mobile-cards tbody { display: grid; gap: 12px; }
+  .mobile-cards tbody tr { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px 14px; padding: 13px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+  .mobile-cards td { display: block; min-width: 0; padding: 0; border: 0; text-align: left; overflow-wrap: anywhere; }
+  .mobile-cards td::before { content: attr(data-label); display: block; color: var(--muted); font-size: .8125rem; margin-bottom: 3px; }
+  .mobile-cards .description, .mobile-cards .entry-edit, .mobile-cards .actions, .mobile-cards td:has(.wallet-address) { grid-column: 1/-1; }
+  .mobile-cards .description { order: -2; font-size: .95rem; }
+  .mobile-cards .description .tag { margin-top: 4px; font-size: .875rem; }
+  .mobile-cards .entry-edit, .mobile-cards .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .mobile-cards .entry-edit { order: 1; position: static; background: transparent; }
+  .mobile-cards .actions { order: 2; }
+  .mobile-cards .actions::before, .mobile-cards .entry-edit::before, .mobile-cards .description::before { display: none; }
+  .mobile-cards button + button { margin-left: 0; }
+  .mobile-cards .print-button { min-height: 36px; }
+  .mobile-cards .surebet-source pre { max-width: 100%; }
+}
+@media (max-width: 360px) {
+  .bar, main { padding-inline: 12px; }
+  .metric strong { font-size: 1.1rem; }
+  dialog .fx-pair, #content .profit-strip { grid-template-columns: minmax(0,1fr); }
+}
+.profit-strip { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-bottom: 12px; }
+.profit-strip .profit-tile { padding: 14px 16px; border: 1px solid var(--line); border-top: 3px solid var(--result-border,var(--line)); border-radius: 10px; background: var(--surface); }
+.profit-tile strong { color: var(--result-ink); font-size: clamp(1.5rem,3.1vw,2.2rem); }
+.profit-tile .metric-head h2 { color: var(--muted); }
+.profit-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.profit-footer input { width: 10rem; max-width: 100%; }
+.cash-metrics { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; padding: 0; border: 0; }
+.cash-metrics .metric { padding: 11px 14px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+.metric-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.balance-toggle { display: inline-grid; place-items: center; min-width: 36px; min-height: 36px; color: var(--muted); background: transparent; border: 0; border-radius: 6px; flex-shrink: 0; padding: 4px; }
+.balance-toggle:hover { color: var(--ink); background: var(--subtle); }
+.balance-toggle svg { width: 17px; height: 17px; }
+.balance-toggle .eye-slash { display: none; }
+.balance-toggle[aria-pressed="true"] .eye-slash { display: block; }
+.summary dd { display: flex; align-items: center; gap: 3px; justify-content: flex-end; }
+#chart-hidden { margin-top: 14px; }
+.result-highlight {
+  --result-ink: var(--profit-ink);
+  --result-tint: var(--profit-fill);
+  --result-border: var(--profit-border);
+  background: var(--result-tint);
+  color: var(--result-ink);
+  font-weight: 700;
+}
+.result-loss { --result-ink: var(--loss-ink); --result-tint: var(--loss-fill); --result-border: var(--loss-border); }
+.result-neutral { --result-ink: var(--neutral-ink); --result-tint: var(--neutral-fill); --result-border: var(--neutral-border); }
+
+.summary .result-highlight { padding: 3px 8px; border-radius: 5px; }
+.result-badge { display: inline-block; padding: 3px 7px; border-radius: 5px; line-height: 1.35; }
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 12% 0%, color-mix(in srgb, var(--butter) 25%, transparent), transparent 34rem),
+    var(--page);
+}
+header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(14px);
+}
+.bar, main { max-width: 1240px; }
+.bar { min-height: 72px; gap: 24px; }
+.brand { font-size: 1.05rem; }
+.brand small { font-size: .75rem; }
+.nav { padding-inline: 11px; }
+.nav[aria-current=page] { color: var(--brown); }
+main { padding-block: 36px 72px; }
+.intro { margin-bottom: 30px; }
+.intro h1 { letter-spacing: -.055em; }
+.metric, .profit-tile, .cash-metrics .metric {
+  border-radius: 10px;
+}
+.profit-tile {
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.profit-tile strong { letter-spacing: -.055em; }
+.cash-metrics .metric { padding: 15px 16px; }
+.cash-metrics .metric strong { margin-block: 7px 4px; }
+.panel { padding-block: 28px; }
+.grid { gap: 28px; }
+.grid .panel + .panel { padding-left: 28px; }
+button.primary, .secondary, input, select, .import-paste {
+  border-radius: 8px;
+  transition: border-color .16s ease, background-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+button.primary, .secondary { min-height: 40px; }
+button.primary:hover, .secondary:hover { transform: translateY(-1px); }
+input:focus-visible, select:focus-visible, .import-paste:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+th { font-size: .8125rem; letter-spacing: .025em; }
+tbody tr:hover td { background: color-mix(in srgb, var(--subtle) 48%, transparent); }
+dialog {
+  border-radius: 14px;
+  box-shadow: 0 24px 80px color-mix(in srgb, #000 24%, transparent);
+}
+#login-panel {
+  margin-top: clamp(40px, 10vh, 100px);
+  padding: clamp(24px, 5vw, 40px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 18px 50px color-mix(in srgb, var(--ink) 8%, transparent);
+}
+#login-panel h1 { letter-spacing: -.055em; }
+#auth-form { gap: 18px; }
+#goal-progress { height: 10px; border-radius: 999px; overflow: hidden; }
+@media (max-width: 780px) {
+  .bar, main { padding-inline: 24px; }
+  .grid { gap: 0; }
+}
+@media (max-width: 680px) {
+  header { position: static; }
+  .bar, main { padding-inline: 16px; }
+  .bar { min-height: 0; }
+  #login-panel { margin-top: 28px; padding: 22px; }
+  .panel { padding-block: 22px; }
+  .grid .panel + .panel { padding-left: 0; }
+}
+.market-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
+.surebet-summary-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin-block: 18px 26px; }
+.surebet-summary-card { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.surebet-summary-card span { display: block; color: var(--muted); font-size: .82rem; }
+.surebet-summary-card strong { display: block; margin-top: 8px; font-size: clamp(1.15rem,2.4vw,1.55rem); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.surebet-list { display: grid; gap: 14px; margin-top: 16px; }
+.surebet-card { padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.surebet-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.surebet-card-head h3 { margin: 0; font-size: 1.05rem; }
+.surebet-card-meta, .surebet-card-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.surebet-card-meta { color: var(--muted); font-size: .85rem; margin-top: 5px; }
+.surebet-leg-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-top: 14px; }
+.surebet-leg-card { min-width: 0; padding: 12px; border-radius: 10px; background: var(--subtle); }
+.surebet-leg-card strong { display: block; overflow-wrap: anywhere; }
+.surebet-leg-card p { margin-top: 5px; font-size: .86rem; }
+.surebet-card-result { display: flex; gap: 24px; flex-wrap: wrap; margin-top: 14px; }
+.surebet-card-result div { display: grid; gap: 3px; }
+.surebet-card-result span { color: var(--muted); font-size: .8rem; }
+.surebet-calc { padding: 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--subtle); }
+.surebet-calc strong { display: block; margin-top: 4px; font-size: 1.15rem; }
+.surebet-form-leg { display: grid; gap: 10px; margin-top: 12px; padding: 13px; border: 1px solid var(--line); border-radius: 10px; }
+.surebet-form-leg > header { position: static; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: transparent; border: 0; }
+.surebet-form-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; }
+.surebet-link-field { grid-column: span 2; }
+.surebet-card-actions a.secondary { text-decoration: none; }
+#surebet-create-dialog { width: min(840px,calc(100% - 24px)); max-height: calc(100dvh - 24px); overflow: auto; }
+#surebet-create-form { max-width: none; }
+#surebet-create-form > .fx-pair { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.surebet-muted { color: var(--muted); font-size: .83rem; }
+#surebet-create-error { color: var(--error); }
+#ticket-intake-dialog { width: min(560px,calc(100% - 24px)); }
+#ticket-intake-dialog form { max-width: none; }
+#ticket-intake-preview { display: grid; gap: 8px; margin-block: 14px; }
+.ticket-preview-item { padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--subtle); }
+.ticket-preview-item strong, .ticket-preview-item span { display: block; }
+.ticket-preview-item span { margin-top: 4px; color: var(--muted); font-size: .88rem; }
+.ticket-intake-note { color: var(--muted); font-size: .88rem; }
+.ticket-paste-zone { padding: 14px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); text-align: center; }
+.ticket-paste-zone:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.market-card, .wallet-card {
+  min-width: 0;
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.market-card h3, .wallet-card h3 { margin: 0; font-size: .9rem; font-weight: 600; }
+.market-card strong { display: block; margin-block: 10px 6px; font-size: clamp(1.15rem,2.4vw,1.55rem); font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
+.market-card p, .wallet-card p, .wallet-card small { font-size: .8125rem; }
+.market-card .tag { font-size: .7rem; letter-spacing: .04em; }
+.wallet-card { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 12px; }
+.wallet-details { display: grid; gap: 8px; min-width: 0; text-align: right; }
+.wallet-details strong { display: block; font-size: 1.05rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.wallet-address { overflow-wrap: anywhere; }
+#market-section[data-stale="true"] #market-status { color: var(--error); }
+@media (max-width: 900px) { .market-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 900px) { .surebet-summary-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } .surebet-form-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 520px) {
+  .market-grid { grid-template-columns: 1fr; }
+  .surebet-summary-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .surebet-leg-list { grid-template-columns: 1fr; }
+  .surebet-form-grid { grid-template-columns: 1fr; }
+  .surebet-link-field { grid-column: auto; }
+  .wallet-card { align-items: flex-start; flex-direction: column; }
+  .wallet-details { text-align: left; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
+:root {
+  color-scheme: light;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  --page: #f2f5f9;
+  --surface: #ffffff;
+  --subtle: #f6f8fb;
+  --active: #e6f4f1;
+  --accent: #0f766e;
+  --primary-border: #0f766e;
+  --primary-hover: #0b625c;
+  --secondary-hover: #9aaabd;
+  --error: #b42335;
+  --backdrop: #08111e99;
+  --chart-fill: #d7eee9;
+  --profit-ink: #12664a;
+  --profit-fill: #e4f5ed;
+  --profit-border: #b7e2cd;
+  --loss-ink: #a52c3b;
+  --loss-fill: #fff0f1;
+  --loss-border: #f1c6cb;
+  --neutral-ink: #526174;
+  --neutral-fill: #eef2f6;
+  --neutral-border: #d9e1eb;
+  --ink: #172536;
+  --muted: #64748b;
+  --line: #dce4ed;
+  --butter: #0f766e;
+  --brown: #0f766e;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #101723;
+  --surface: #182332;
+  --subtle: #202d3d;
+  --active: #183a3b;
+  --accent: #2dd4bf;
+  --primary-border: #2dd4bf;
+  --primary-hover: #115e59;
+  --secondary-hover: #50637a;
+  --error: #ff9aa5;
+  --backdrop: #020617cc;
+  --chart-fill: #1d4846;
+  --profit-ink: #7ee2b2;
+  --profit-fill: #173a32;
+  --profit-border: #28614f;
+  --loss-ink: #ffabb4;
+  --loss-fill: #41252e;
+  --loss-border: #6e3b46;
+  --neutral-ink: #d1d9e4;
+  --neutral-fill: #2a3748;
+  --neutral-border: #405064;
+  --ink: #e7edf5;
+  --muted: #a8b6c8;
+  --line: #2c3a4d;
+  --butter: #0f766e;
+  --brown: #5eead4;
+}
+body {
+  min-height: 100vh;
+  background: var(--page);
+  color: var(--ink);
+}
+header {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 20;
+  width: 258px;
+  height: 100dvh;
+  border: 0;
+  background: #101a29;
+  color: #f8fafc;
+  box-shadow: 8px 0 28px #15223812;
+  backdrop-filter: none;
+}
+header .bar {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 24px 16px 18px;
+  align-items: stretch;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 25px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 3px 7px;
+  color: #f8fafc;
+  font-size: 1.08rem;
+  letter-spacing: 0;
+}
+.brand-mark {
+  display: grid;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 13px;
+  background: linear-gradient(145deg,#5eead4,#0f766e);
+  color: #073b38;
+  font-size: 1.45rem;
+  font-weight: 850;
+}
+.brand-copy { display: grid; gap: 4px; }
+.brand-copy strong { font-weight: 750; }
+.brand-copy small {
+  color: #9aabc0;
+  font-size: .64rem;
+  letter-spacing: .12em;
+}
+#navigation:not([hidden]) {
+  display: grid;
+  align-content: start;
+  align-self: stretch;
+  gap: 5px;
+}
+.nav {
+  width: 100%;
+  min-height: 45px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  border-bottom: 1px solid transparent;
+  color: #aebbd0;
+  font-size: .9rem;
+  text-align: left;
+}
+.nav:hover { color: #fff; background: #1a293a; text-decoration: none; }
+.nav[aria-current="page"] {
+  border-color: #2b4353;
+  border-left: 3px solid #2dd4bf;
+  background: #1c3040;
+  color: #fff;
+  font-weight: 700;
+}
+.nav-more > summary {
+  padding: 12px;
+  border-radius: 10px;
+  color: #aebbd0;
+  cursor: pointer;
+  font-size: .9rem;
+  list-style-position: inside;
+}
+.nav-more > summary:hover, .nav-more[open] > summary { color: #fff; background: #1a293a; }
+.nav-more[open] { grid-column: 1 / -1; }
+.nav-more[open] .nav { margin-top: 3px; }
+.sidebar-note {
+  display: grid;
+  gap: 5px;
+  margin-top: auto;
+  padding: 13px;
+  border: 1px solid #26394d;
+  border-radius: 11px;
+  background: #172536;
+}
+.sidebar-note strong { color: #dce8f4; font-size: .84rem; }
+.sidebar-note span { color: #9caec2; font-size: .78rem; line-height: 1.45; }
+.account {
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 0;
+  gap: 7px;
+}
+.account .quiet { color: #c4d0df; }
+.account .quiet:hover { color: #fff; }
+.account .chip { color: #e2e8f0; }
+main {
+  width: calc(100% - 258px);
+  max-width: 1500px;
+  margin: 0 0 0 258px;
+  padding: 35px clamp(22px,4vw,58px) 72px;
+}
+main#login-panel {
+  width: min(450px,calc(100% - 32px));
+  margin: clamp(36px,10vh,100px) auto 0;
+}
+#dashboard > .intro {
+  align-items: flex-end;
+  margin-bottom: 26px;
+}
+.intro h1 { font-size: clamp(1.9rem,3vw,2.4rem); }
+#period-control label { color: var(--muted); font-size: .8rem; }
+#period-control input { min-width: 158px; }
+.surebet-summary-card, .surebet-card, .market-card, .wallet-card, .metric {
+  box-shadow: 0 3px 12px #11243a0a;
+}
+.surebet-summary-card { padding: 17px; }
+.surebet-summary-card strong { letter-spacing: -.04em; }
+.surebet-card { padding: 20px; }
+.surebet-card-head h3 { font-size: 1.12rem; }
+.surebet-leg-card { background: var(--subtle); }
+.surebet-calc { background: var(--active); }
+.surebet-form-leg { background: var(--subtle); }
+.surebet-muted { line-height: 1.5; }
+button.primary, .secondary, input, select, .import-paste {
+  border-radius: 9px;
+}
+button.primary {
+  border-color: var(--primary-border);
+  background: var(--butter);
+  color: #fff;
+  font-weight: 700;
+}
+button.primary:hover { background: var(--primary-hover); }
+.secondary { background: var(--surface); }
+.positive { color: var(--profit-ink); }
+.negative, .error { color: var(--error); }
+input, select, .import-paste { border-color: var(--line); }
+input:hover, select:hover, .import-paste:hover { border-color: #aab8c9; }
+th { background: var(--subtle); color: var(--muted); }
+td.entry-edit { background: var(--page); }
+.table-wrap { border-radius: 10px; }
+dialog { border-radius: 16px; }
+#login-panel {
+  padding: 34px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--surface);
+  box-shadow: 0 20px 55px #14253a12;
+}
+@media (max-width: 900px) {
+  header {
+    position: static;
+    width: auto;
+    height: auto;
+    background: #101a29;
+  }
+  header .bar {
+    width: auto;
+    height: auto;
+    max-width: 1240px;
+    margin: auto;
+    padding: 14px 22px 10px;
+    align-items: center;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+  }
+  .brand { margin-right: auto; }
+  #navigation:not([hidden]) {
+    display: grid;
+    order: 3;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    width: 100%;
+    gap: 3px;
+  }
+  .nav-more > summary {
+    padding: 12px;
+    border-radius: 10px;
+    color: #aebbd0;
+    cursor: pointer;
+    font-size: .9rem;
+    list-style-position: inside;
+  }
+  .nav-more > summary:hover, .nav-more[open] > summary { color: #fff; background: #1a293a; }
+  .nav-more[open] .nav { margin-top: 3px; }
+  .nav { min-height: 42px; padding: 8px; text-align: center; }
+  .nav[aria-current="page"] { border-left-width: 1px; border-bottom: 2px solid #2dd4bf; }
+  .sidebar-note { display: none; }
+  .account { margin-left: auto; }
+  main {
+    width: auto;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 28px 24px 56px;
+  }
+  main#login-panel { margin: 28px auto 0; }
+}
+@media (max-width: 560px) {
+  header .bar { padding: 12px 14px 8px; gap: 9px; }
+  .brand { gap: 8px; padding: 2px; }
+  .brand-mark { flex-basis: 36px; width: 36px; height: 36px; border-radius: 10px; }
+  .brand-copy small { font-size: .58rem; }
+  .account { gap: 2px; }
+  main { padding: 22px 14px 42px; }
+  #dashboard > .intro { align-items: stretch; }
+  #period-control input { width: 100%; }
+  .surebet-card { padding: 15px; }
+  .surebet-card-actions { width: 100%; }
+  .surebet-card-actions button, .surebet-card-actions a { flex: 1 1 auto; text-align: center; }
+}
+</style>
+</head>
+<body>
+<header><div class="bar">
+<div class="brand"><span class="brand-mark" aria-hidden="true">B</span><span class="brand-copy"><strong>Bancadash</strong><small>ARBITRAGEM ESPORTIVA</small></span></div>
+<nav id="navigation" aria-label="Seções" hidden><button class="nav" data-page="surebets" aria-current="page">Arbitragem</button><button class="nav" data-page="overview">Visão geral</button><details class="nav-more"><summary>Mais</summary><button class="nav" data-page="entries">Entradas</button><button class="nav" data-page="cash">Caixa</button><button class="nav" data-page="houses">Casas</button><button class="nav" data-page="import">Importar SureBet</button><button class="nav" data-page="converter">Conversor</button></details></nav>
+<div class="sidebar-note"><strong>Dados locais</strong><span>Seu painel e registros ficam neste computador.</span></div>
+<div class="account">
+<button type="button" id="theme-toggle" class="quiet" aria-pressed="false" aria-label="Modo escuro"><span id="theme-icon" aria-hidden="true">☾</span> Tema</button>
+<span id="role" class="chip" hidden></span><button type="button" id="sign-out" class="quiet" hidden>Sair</button>
+</div>
+</div></header>
+<main id="login-panel">
+<h1 id="auth-title">Entrar no Bancadash</h1>
+<p id="auth-status" role="status">Carregando…</p>
+<form id="auth-form" hidden>
+<label>Nome de usuário<input name="username" required minlength="3" maxlength="32" autocomplete="username" autocapitalize="none" spellcheck="false"><small id="username-hint" hidden>Use de 3 a 32 caracteres. Comece com letra ou número e use apenas letras sem acento, números, ponto, hífen ou sublinhado.</small></label>
+<label>Senha<input name="password" type="password" required maxlength="128" autocomplete="current-password"><small id="password-hint" hidden>Use pelo menos 10 caracteres.</small></label>
+<p id="auth-error" class="error" role="alert" hidden></p>
+<button type="submit" class="primary" id="auth-submit">Entrar</button>
+</form>
+<div class="controls" id="auth-controls" hidden>
+<button type="button" class="quiet" id="auth-toggle">Criar conta</button>
+<a class="quiet" id="claim-link" href="/signin-with-chatgpt?return_to=%2F" target="_top" hidden>Vincular painel anterior</a>
+<button type="button" class="quiet" id="claim-button" hidden>Vincular painel anterior</button>
+</div>
+<p id="claim-note" hidden>Crie um usuário e uma senha para continuar usando os lançamentos que já estão no seu painel.</p>
+</main>
+<main id="dashboard" hidden>
+<div class="intro">
+<h1 id="title">Visão geral</h1>
+<div class="controls" id="period-control"><label>Competência<input type="month" id="month" required></label></div>
+</div>
+<p class="status" id="status" role="status">Carregando registros…</p>
+<div id="content" hidden>
+<section class="profit-strip" aria-label="Lucro realizado">
+<div id="day-profit-metric" class="metric profit-tile">
+<div class="metric-head"><h2>Lucro do dia</h2></div>
+<strong id="day-profit"></strong>
+<div class="profit-footer"><label for="profit-day">Dia</label><input id="profit-day" type="date"><span id="day-entry-count"></span></div>
+</div>
+<div id="profit-metric" class="metric profit-tile">
+<div class="metric-head"><h2>Lucro do mês</h2></div>
+<strong id="profit"></strong><span id="entry-count"></span>
+</div>
+</section>
+<div class="metrics cash-metrics">
+<div class="metric"><div class="metric-head"><span>Saldo final do mês</span></div><strong id="balance"></strong><span id="delta"></span></div>
+<div class="metric"><div class="metric-head"><span>Abertura do mês</span></div><strong id="opening"></strong><span id="opening-source"></span></div>
+<div class="metric"><div class="metric-head"><span>Custos do mês</span></div><strong id="costs"></strong><span id="cost-count"></span></div>
+</div>
+<div class="grid" id="overview">
+<section class="panel"><div class="chart-head metric-head"><h2>Evolução do caixa</h2></div><div class="chart" id="chart"></div><p id="chart-hidden" hidden>Gráfico oculto.</p></section>
+<section class="panel"><h2>Resumo da banca</h2>
+<dl class="summary"><div><dt>Banca inicial da operação</dt><dd id="initial"></dd></div><div><dt>Valor total das entradas (R$)</dt><dd id="stakes"></dd></div><div><dt>Aportes</dt><dd id="deposits"></dd></div><div><dt>Retiradas</dt><dd id="withdrawals"></dd></div><div><dt>Lucro após custos</dt><dd id="net"></dd></div><div><dt>Lucro projetado das pendentes</dt><dd id="projected-total"></dd></div></dl>
+</section>
+</div>
+<section class="panel" id="market-section" hidden aria-labelledby="market-title">
+<div class="section-head">
+<div><h2 id="market-title">Mercado e carteira</h2><p id="market-status" role="status" aria-live="polite">Aguardando cotações…</p></div>
+<button type="button" class="secondary" id="market-refresh">Atualizar agora</button>
+</div>
+<div class="market-grid">
+<article class="market-card"><div class="metric-head"><h3>USDT / BRL</h3><span class="tag">BINANCE</span></div><strong id="market-usdtbrl">—</strong><p>Preço de USDT em reais; não é uma cotação USD/BRL exata.</p></article>
+<article class="market-card"><div class="metric-head"><h3>USD / BRL</h3><span class="tag">REFERÊNCIA</span></div><strong id="market-usdbrl">—</strong><p id="market-reference">Referência diária do BCE via Frankfurter.</p></article>
+<article class="market-card"><div class="metric-head"><h3>ETH / USDT</h3><span class="tag">BINANCE</span></div><strong id="market-ethusdt">—</strong><p>Preço spot público da Binance.</p></article>
+<article class="market-card"><div class="metric-head"><h3>BTC / USDT</h3><span class="tag">BINANCE</span></div><strong id="market-btcusdt">—</strong><p>Preço spot público da Binance.</p></article>
+</div>
+<div class="wallet-card">
+<div><h3>MetaMask · somente leitura</h3><p>Conecte pelo botão para ver o endereço autorizado e o saldo nativo de ETH na rede ativa. Sem transações.</p><button type="button" class="secondary" id="wallet-connect">Conectar MetaMask</button></div>
+<div class="wallet-details" id="wallet-balance" hidden><span class="wallet-address" id="wallet-account"></span><span><small>Saldo nativo de ETH</small><strong id="wallet-eth">—</strong></span><span><small>Estimativa em BRL via Binance</small><strong id="wallet-estimate">—</strong></span></div>
+<p id="wallet-status" role="status" aria-live="polite">A carteira só será consultada se você clicar e aprovar no MetaMask.</p>
+</div>
+</section>
+<section class="panel" id="goal-panel" hidden>
+<div class="section-head"><h2>Meta mensal</h2><div class="controls">
+<button class="secondary" data-modal="goal" hidden>Editar meta</button>
+<button class="secondary" type="button" id="monthly-report">Relatório mensal</button>
+</div></div>
+<p id="goal-copy"></p><progress id="goal-progress" max="100" hidden aria-label="Progresso da meta mensal"></progress>
+</section>
+<section class="panel">
+<div class="section-head"><div><h2 id="ledger-title">Movimentações do mês</h2><p id="ledger-info"></p></div>
+<div class="controls">
+
+<button class="secondary" data-modal="initial" hidden>Banca inicial</button>
+<button class="secondary" data-modal="opening" hidden>Abertura do mês</button>
+<button class="secondary" data-modal="cash" hidden>+ Movimento de caixa</button>
+<button class="secondary" data-modal="rate" hidden>Cotação do dia</button>
+<button class="primary" id="quick-add-prints" hidden>+ Adicionar prints</button>
+</div></div>
+<div id="entry-filters" hidden>
+<label>Buscar jogo ou casa<input id="entry-search" type="search"></label>
+<label>De<input id="filter-day" type="date"></label>
+<label>Até<input id="filter-end" type="date"></label>
+<label>Status<select id="filter-status"><option value="">Todos</option><option value="pending">Pendente</option><option value="settled">Concluída</option></select></label>
+<button class="quiet" type="button" id="clear-filters">Limpar filtros</button>
+</div>
+<div class="table-wrap" id="daily" hidden></div>
+<div class="table-wrap" id="table"></div>
+</section>
+</div>
+<section id="surebet-workspace" hidden aria-labelledby="surebet-workspace-title">
+<div class="section-head">
+<div><h2 id="surebet-workspace-title">Arbitragem do mês</h2><p>Envie os prints das casas para agrupar por partida, ou cole os dados da SureBet.</p></div>
+<div class="controls"><button class="secondary" type="button" id="monthly-report-surebet">Relatório mensal</button><button class="secondary" type="button" id="surebet-paste-open">Colar dados da SureBet</button><button class="primary" type="button" id="surebet-create-open">+ Adicionar prints</button></div>
+</div>
+<div class="surebet-summary-grid" aria-live="polite">
+<article class="surebet-summary-card"><span>Grupos no mês</span><strong id="surebet-count">0</strong></article>
+<article class="surebet-summary-card"><span>Stake identificada</span><strong id="surebet-stakes">R$ 0,00</strong></article>
+<article class="surebet-summary-card"><span>Lucro realizado no mês</span><strong id="surebet-realized">R$ 0,00</strong></article>
+</div>
+<div id="surebet-list" class="surebet-list"></div>
+<p id="surebet-empty" class="empty" hidden>Nenhuma arbitragem neste mês. Para começar, envie os prints das casas.</p>
+</section>
+<section class="panel" id="houses" hidden aria-label="Casas e contas MetaMask">
+<div class="section-head">
+<p>Contas MetaMask vinculadas às casas de apostas.</p>
+<button class="primary" id="add-house" hidden>+ Adicionar casa</button>
+</div>
+<div class="table-wrap" id="house-table"></div>
+</section>
+<section class="panel" id="surebet-panel" hidden aria-labelledby="title">
+<form id="surebet-page-form">
+<label>Texto copiado da calculadora ou link<textarea class="import-paste" id="surebet-page-text" rows="7" maxlength="12000" required></textarea></label>
+<button class="primary" type="submit">Revisar entrada</button>
+<p id="surebet-page-error" role="alert" class="error" hidden></p>
+</form>
+</section>
+<section class="panel" id="converter" hidden aria-labelledby="title">
+<form id="fx-form">
+<label>Valor<input name="value" inputmode="decimal" placeholder="0,00" required></label>
+<div class="fx-pair">
+<label>De<select name="from"><option value="EUR">Euro (EUR)</option><option value="USD">Dólar (USD)</option><option value="BRL">Real (BRL)</option></select></label>
+<label>Para<select name="to"><option value="BRL">Real (BRL)</option><option value="EUR">Euro (EUR)</option><option value="USD">Dólar (USD)</option></select></label>
+</div>
+<div class="controls"><button class="primary" type="submit">Converter</button><button class="secondary" type="button" id="fx-swap">Inverter moedas</button></div>
+</form>
+<output id="fx-result" for="fx-form" aria-live="polite"></output>
+<p id="fx-note" role="status">Cotação de referência do Banco Central Europeu, via Frankfurter.</p>
+</section>
+</main>
+<dialog id="dialog" aria-labelledby="dialog-title">
+<h2 id="dialog-title"></h2>
+<form id="form">
+<details id="surebet-import" hidden>
+<summary>Colar dados da SureBet</summary>
+<label>Link ou texto copiado da calculadora<textarea class="import-paste" id="surebet-text" rows="4" maxlength="12000"></textarea></label>
+<button class="secondary" id="surebet-fill" type="button">Preencher entrada</button>
+<p id="surebet-status" role="status"></p>
+</details>
+<label id="kind-label">Tipo<select name="kind"><option value="cost">Custo</option><option value="deposit">Aporte</option><option value="withdrawal">Retirada</option></select></label>
+<label id="date-label">Data<input type="date" name="day"></label>
+<div id="surebet-fields" class="fx-pair" hidden>
+<label>Casas de apostas<input name="bookmakers" maxlength="240"></label>
+<label>Arbitragem (%)<input name="percent" inputmode="decimal" maxlength="12"></label>
+</div>
+<label id="description-label"><span id="description-caption"></span><input name="description" maxlength="180"></label>
+<label><span id="amount-caption"></span><input type="text" name="amount" inputmode="decimal" placeholder="0,00" required></label>
+<label id="entry-status-label" hidden>Status<select name="entryStatus"><option value="settled">Concluída</option><option value="pending">Pendente</option></select></label>
+<label id="projected-label" hidden><span id="projected-caption"></span><input name="projected" inputmode="decimal" placeholder="0,00"></label>
+<label id="profit-label"><span id="profit-caption"></span><input type="text" name="profit" inputmode="decimal" placeholder="0,00"></label>
+<label id="rate-label" hidden>Cotação do dia (R$ por €)<input type="text" name="rate" inputmode="decimal" placeholder="6,2500"></label>
+<p id="rate-status" role="status" hidden></p>
+<button id="rate-refresh" class="secondary" type="button" hidden>Usar cotação atualizada</button>
+<details id="entry-details" hidden><summary>Detalhes por casa <small>(opcional)</small></summary>
+<div id="leg-list"></div><button id="add-leg" class="secondary" type="button">+ Adicionar casa</button>
+</details>
+<p id="hint"></p><p id="form-error" class="error" role="alert" hidden></p>
+<div class="form-actions"><button type="button" class="secondary" id="cancel">Cancelar</button><button class="primary" type="submit">Salvar</button></div>
+</form>
+</dialog>
+<dialog id="print-dialog" aria-labelledby="print-title">
+<h2 id="print-title">Prints da entrada</h2>
+<p id="print-description"></p>
+<div id="print-list"></div>
+<form id="print-form">
+<label>Escolher imagens<input name="image" type="file" accept="image/png,image/jpeg,image/webp" multiple required></label>
+<p>Até 12 prints por entrada. Cada arquivo pode ter até 5 MB, em PNG, JPG ou WebP.</p>
+<p id="print-error" class="error" role="alert" hidden></p><p id="print-status" role="status" hidden></p>
+<div class="form-actions"><button class="secondary" type="button" id="print-close">Fechar</button><button class="primary" type="submit">Salvar prints</button></div>
+</form>
+</dialog>
+<dialog id="ticket-intake-dialog" aria-labelledby="ticket-intake-title">
+<h2 id="ticket-intake-title">Adicionar prints das casas</h2>
+<p class="ticket-intake-note">Selecione todos os prints ou cole capturas do Lightshot. A leitura é local; nenhum print é enviado a um serviço externo. A ordem dos arquivos não importa.</p>
+<form id="ticket-intake-form">
+<label>Tratamento de USDT
+<select id="ticket-intake-conversion" name="conversion">
+<option value="parity">Automática · paridade 1:1 com USD</option>
+<option value="market">Automática · cotação atual da Binance</option>
+</select></label>
+<p id="ticket-intake-conversion-note" class="ticket-intake-note" aria-live="polite"></p>
+<label>Escolher prints<input name="images" type="file" accept="image/png,image/jpeg,image/webp" multiple></label>
+<div id="ticket-intake-paste-zone" class="ticket-paste-zone" tabindex="0" contenteditable="true" role="textbox" aria-label="Área para colar capturas" aria-multiline="false" spellcheck="false">Copie a captura no Lightshot, clique aqui e cole com Ctrl+V (ou ⌘+V no Mac).</div>
+<p id="ticket-intake-file-list" class="ticket-intake-note" aria-live="polite">Nenhum print selecionado.</p>
+<p class="ticket-intake-note">Envie de 2 a 12 imagens, com até 5 MB cada. O site agrupa os tickets pelo nome da partida; cada jogo precisa aparecer em pelo menos dois prints. Se o pareamento ficar ambíguo, ele avisa sem misturar ou salvar. Um ticket vencedor sem stake visível fica marcado como parcial.</p>
+<div id="ticket-intake-preview" aria-live="polite"></div>
+<p id="ticket-intake-error" class="error" role="alert" hidden></p>
+<p id="ticket-intake-status" role="status" hidden></p>
+<button class="secondary" type="button" id="ticket-intake-analyze" hidden>Analisar prints</button>
+<button class="secondary" type="button" id="ticket-intake-retry" hidden>Analisar novamente</button>
+<div class="form-actions"><button class="secondary" type="button" id="ticket-intake-close">Fechar</button><button class="primary" type="submit" id="ticket-intake-save" hidden>Confirmar e salvar</button></div>
+</form>
+</dialog>
+<dialog id="settle-dialog" aria-labelledby="settle-title">
+<h2 id="settle-title">Concluir entrada</h2>
+<form id="settle-form">
+<label>Data da liquidação<input name="settled_day" type="date" required></label>
+<label><span id="settle-profit-label"></span><input name="profit" inputmode="decimal" required autofocus placeholder="0,00"></label>
+<p id="settle-error" class="error" role="alert" hidden></p>
+<div class="form-actions"><button class="secondary" type="button" id="settle-cancel">Cancelar</button><button class="primary" type="submit">Salvar</button></div>
+</form>
+</dialog>
+<dialog id="report-dialog" aria-labelledby="report-title">
+<h2 id="report-title">Relatório mensal</h2>
+<dl id="report-lines" class="summary"></dl>
+<div class="form-actions"><button class="secondary" type="button" id="report-close">Fechar</button><button class="primary" type="button" id="report-download">Baixar CSV</button></div>
+</dialog>
+<dialog id="surebet-create-dialog" aria-labelledby="surebet-create-title">
+<h2 id="surebet-create-title">Registrar surebet</h2>
+<p class="surebet-muted">Registre as apostas confirmadas e marque o resultado de cada uma. O lucro realizado será calculado com as stakes, odds e conversões salvas.</p>
+<form id="surebet-create-form">
+<label>Evento<input name="description" maxlength="180" required placeholder="Santos x Palmeiras"></label>
+<div class="fx-pair">
+<label>Data<input name="day" type="date" required></label>
+<label>Link da oportunidade SureBet<input name="source_url" type="url" maxlength="2000" placeholder="https://pt.surebet.com/surebets/..."></label>
+</div>
+<div id="surebet-form-legs"></div>
+<datalist id="bookmaker-options"><option value="BetOnline (AG)"></option><option value="Betpanda"></option><option value="Cloudbet"></option><option value="Gamdom"></option><option value="MetaSpins"></option><option value="Pinnacle / PS3838"></option><option value="Stake"></option></datalist>
+<button type="button" class="secondary" id="surebet-add-leg">+ Adicionar aposta</button>
+<div id="surebet-calc" class="surebet-calc" role="status" aria-live="polite">Inclua ao menos duas seleções opostas com stakes e odds para calcular.</div>
+<p id="surebet-create-error" role="alert" hidden></p>
+<div class="form-actions"><button type="button" class="secondary" id="surebet-create-cancel">Cancelar</button><button type="submit" class="primary">Salvar surebet</button></div>
+</form>
+</dialog>
+<dialog id="house-dialog" aria-labelledby="house-title">
+<h2 id="house-title"></h2>
+<form id="house-form">
+<label>Casa de apostas<input name="houseName" required maxlength="100"></label>
+<label>Nome ou apelido da conta MetaMask<input name="accountName" required maxlength="100" placeholder="Conta 1"></label>
+<label>Endereço público (opcional)<input name="walletAddress" maxlength="42" placeholder="0x…" pattern="0x[a-fA-F0-9]{40}" spellcheck="false" autocomplete="off"></label>
+<p id="house-error" class="error" role="alert" hidden></p>
+<div class="form-actions"><button type="button" class="secondary" id="house-cancel">Cancelar</button><button class="primary" type="submit">Salvar</button></div>
+</form>
+</dialog>
+
+<script>
+const byId = (id) => document.getElementById(id);
+const themeToggle = byId('theme-toggle');
+function syncThemeButton() {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  themeToggle.setAttribute('aria-pressed',String(dark));
+  byId('theme-icon').textContent = dark ? '☀' : '☾';
+}
+themeToggle.addEventListener('click',()=>{
+  selectedTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem('panel-theme',selectedTheme); } catch {}
+  applyTheme();
+  syncThemeButton();
+});
+themeQuery.addEventListener('change',()=>{
+  applyTheme();
+  syncThemeButton();
+});
+syncThemeButton();
+const dateNow = () => new Intl.DateTimeFormat('en-CA', { timeZone:'America/Fortaleza', year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date());
+const money = (cents, currency = 'BRL') => currency === 'USDT'
+  ? new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(cents/100)+' USDT'
+  : new Intl.NumberFormat('pt-BR', {style:'currency', currency}).format(cents / 100);
+const decimal = (cents) => (cents / 100).toFixed(2).replace('.', ',');
+const signed = (n, currency) => (n > 0 ? '+' : '') + money(n, currency);
+const amountCurrency = (row) => row?.amount_currency ?? row?.currency ?? 'BRL';
+const rateFor = day => ledger.settings['fx:' + day];
+const rateLabel = rate => (rate / 10000).toLocaleString('pt-BR', {minimumFractionDigits: 4});
+const toReais = (row, value) => row.currency === 'EUR' ? Math.sign(value) * Math.round(Math.abs(value) * rateFor(row.day) / 10000) : value;
+const kinds = { entry:'Entrada', cost:'Custo', deposit:'Aporte', withdrawal:'Retirada', adjustment:'Ajuste de lucro' };
+const isSettled = row => row.status !== 'pending';
+const cashDay = row => row.kind === 'entry' && isSettled(row) ? row.settled_day || row.day : row.day;
+const cashImpact = (row) => ({
+  entry:isSettled(row) ? (row.currency === 'EUR' ? convertedProfit.get(row.id) : row.profit) : 0,
+  cost:-row.amount, deposit:row.amount, withdrawal:-row.amount, adjustment:row.profit
+})[row.kind];
+function convertDailyProfits(rows) {
+  const totals = new Map();
+  const impacts = new Map();
+  // Convert the running daily total so rounded line items reconcile to the day.
+  for (const row of rows) {
+    if (row.kind !== 'entry' || row.currency !== 'EUR' || !isSettled(row)) continue;
+    const day = cashDay(row);
+    const before = totals.get(day) ?? 0;
+    const after = before + row.profit;
+    impacts.set(row.id, toReais(row,after) - toReais(row,before));
+    totals.set(day,after);
+  }
+  return impacts;
+}
+const monthInput = byId('month');
+monthInput.value = dateNow().slice(0,7);
+const form = byId('form');
+const fields = form.elements;
+const dialog = byId('dialog');
+let ledger = null;
+let convertedProfit = new Map();
+let page = 'surebets';
+let modal = null;
+let busy = false;
+
+function parseMoney(value) {
+  const input = value.trim();
+  if (!/^-?(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(input) &&
+      !/^-?\d+\.\d{1,2}$/.test(input)) throw new Error('Digite um valor válido, como 125,50.');
+  const normalized = input.includes(',') || /^-?\d{1,3}(?:\.\d{3})+$/.test(input)
+    ? input.replaceAll('.', '').replace(',', '.') : input;
+  const result = Math.round(Number(normalized) * 100);
+  if (!Number.isSafeInteger(result) || Math.abs(result) > 100000000000) throw new Error('Valor acima do limite.');
+  return result;
+}
+
+function parseRate(value) {
+  const input = value.trim();
+  if (!/^\d{1,3}(?:[,.]\d{1,4})?$/.test(input)) throw new Error('Digite a cotação com até quatro casas decimais.');
+  const result = Math.round(Number(input.replace(',', '.')) * 10000);
+  if (result <= 0 || result > 1000000) throw new Error('Informe uma cotação entre R$ 0,0001 e R$ 100,0000 por euro.');
+  return result;
+}
+
+async function request(payload, path = '/api/ledger') {
+  const options = payload ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)} : {};
+  const response = await fetch(path, options);
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'Não foi possível acessar o painel.');
+  return data;
+}
+async function refresh() {
+  ledger = await request();
+  convertedProfit = convertDailyProfits(ledger.movements);
+  byId('status').hidden = true;
+  render();
+}
+function report(error) {
+  byId('status').textContent = error.message;
+  byId('status').hidden = false;
+}
+let marketData;
+let marketTimer;
+let marketBusy = false;
+let walletProvider;
+let walletAccount;
+let walletEventProvider;
+let walletRequestId = 0;
+const ethNativeNetworks = {
+  '0x1':'Ethereum Mainnet',
+  '0xa':'Optimism',
+  '0xa4b1':'Arbitrum One',
+  '0x2105':'Base'
+};
+const marketRefreshButton = byId('market-refresh');
+const walletConnectButton = byId('wallet-connect');
+const announcedProviders = [];
+window.addEventListener('eip6963:announceProvider', event => {
+  if (event.detail?.info?.rdns === 'io.metamask') announcedProviders.push(event.detail.provider);
+});
+window.dispatchEvent(new Event('eip6963:requestProvider'));
+
+function formatMarketPrice(value,currency,digits=2) {
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return '—';
+  return new Intl.NumberFormat('pt-BR',{
+    style:'currency',currency,minimumFractionDigits:2,maximumFractionDigits:digits
+  }).format(amount);
+}
+function marketTime(value) {
+  return new Intl.DateTimeFormat('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(new Date(value));
+}
+function renderMarketData(data) {
+  byId('market-usdtbrl').textContent = formatMarketPrice(data.prices.USDTBRL,'BRL',4);
+  byId('market-usdbrl').textContent = formatMarketPrice(data.usd_brl_reference,'BRL',4);
+  byId('market-ethusdt').textContent = formatMarketPrice(data.prices.ETHUSDT,'USD',2);
+  byId('market-btcusdt').textContent = formatMarketPrice(data.prices.BTCUSDT,'USD',2);
+  byId('market-reference').textContent = data.reference_source+' · '+data.reference_date.split('-').reverse().join('/');
+  byId('market-section').removeAttribute('data-stale');
+  byId('market-status').textContent = 'Binance Spot atualizado às '+marketTime(data.fetched_at)+
+    ' · atualização automática a cada 60 s.';
+  if (walletProvider && walletAccount) readMetaMaskBalance();
+}
+async function refreshMarketQuotes() {
+  if (marketBusy) return;
+  marketBusy = true;
+  marketRefreshButton.disabled = true;
+  byId('market-status').textContent = 'Atualizando cotações…';
+  try {
+    marketData = await request(null,'/api/market-quotes');
+    renderMarketData(marketData);
+  } catch (error) {
+    byId('market-section').dataset.stale = 'true';
+    byId('market-status').textContent = (marketData
+      ? 'Falha ao atualizar; último dado de '+marketTime(marketData.fetched_at)+'. '
+      : 'Não há cotações disponíveis. ') + error.message+' Tentarei novamente em 60 s.';
+    if (walletAccount) byId('wallet-status').textContent = 'Cotação de mercado indisponível; a estimativa da carteira pode estar desatualizada.';
+  } finally {
+    marketBusy = false;
+    marketRefreshButton.disabled = false;
+  }
+}
+marketRefreshButton.addEventListener('click',refreshMarketQuotes);
+function startMarketUpdates() {
+  if (marketTimer) return;
+  refreshMarketQuotes();
+  marketTimer = window.setInterval(refreshMarketQuotes,60000);
+}
+document.addEventListener('visibilitychange',()=>{
+  if (!document.hidden && marketTimer) refreshMarketQuotes();
+});
+function findMetaMaskProvider() {
+  if (announcedProviders.length) return announcedProviders[0];
+  const injected = window.ethereum;
+  if (Array.isArray(injected?.providers)) return injected.providers.find(provider=>provider.isMetaMask);
+  return injected?.isMetaMask ? injected : null;
+}
+function shortenAddress(address) {
+  return address.slice(0,6)+'…'+address.slice(-4);
+}
+function clearWalletDisplay(message) {
+  walletAccount = null;
+  walletRequestId++;
+  byId('wallet-balance').hidden = true;
+  byId('wallet-status').textContent = message;
+  walletConnectButton.textContent = 'Conectar MetaMask';
+}
+async function readMetaMaskBalance() {
+  if (!walletProvider || !walletAccount) return;
+  if (!marketData) {
+    byId('wallet-status').textContent = 'Aguardando cotações para calcular a estimativa em reais.';
+    return;
+  }
+  const requestId = ++walletRequestId;
+  const account = walletAccount;
+  try {
+    const [rawBalance,chainId] = await Promise.all([
+      walletProvider.request({method:'eth_getBalance',params:[account,'latest']}),
+      walletProvider.request({method:'eth_chainId'})
+    ]);
+    if (requestId !== walletRequestId || account !== walletAccount) return;
+    if (typeof rawBalance !== 'string' || !/^0x[0-9a-f]{1,64}$/i.test(rawBalance)) {
+      throw new Error('A MetaMask retornou um saldo inválido.');
+    }
+    if (typeof chainId !== 'string') throw new Error('Não foi possível identificar a rede ativa.');
+    const network = ethNativeNetworks[chainId.toLowerCase()];
+    if (!network) {
+      byId('wallet-balance').hidden = true;
+      byId('wallet-status').textContent = 'A estimativa de ETH está disponível nas redes Ethereum, Optimism, Arbitrum One e Base; rede ativa não suportada.';
+      return;
+    }
+    const eth = Number(BigInt(rawBalance))/1e18;
+    const ethUsd = Number(marketData.prices.ETHUSDT);
+    const usdtBrl = Number(marketData.prices.USDTBRL);
+    if (![eth,ethUsd,usdtBrl].every(Number.isFinite)) throw new Error('Não foi possível calcular a estimativa.');
+    byId('wallet-account').textContent = shortenAddress(account)+' · '+network;
+    byId('wallet-eth').textContent = new Intl.NumberFormat('pt-BR',{maximumFractionDigits:8}).format(eth)+' ETH';
+    byId('wallet-estimate').textContent = formatMarketPrice(eth*ethUsd*usdtBrl,'BRL',2);
+    byId('wallet-status').textContent = 'Saldo nativo da rede ativa. Estimativa via ETH/USDT × USDT/BRL da Binance; não é cotação de execução.';
+    byId('wallet-balance').hidden = false;
+    walletConnectButton.textContent = 'Atualizar saldo';
+  } catch (error) {
+    if (requestId !== walletRequestId) return;
+    byId('wallet-status').textContent = 'Não foi possível ler o saldo da MetaMask: '+error.message;
+  }
+}
+function listenToMetaMask(provider) {
+  if (walletEventProvider === provider) return;
+  walletEventProvider = provider;
+  provider.on?.('accountsChanged',accounts=>{
+    if (provider !== walletProvider) return;
+    if (!Array.isArray(accounts) || !accounts.length) {
+      clearWalletDisplay('Nenhuma conta autorizada. Conecte novamente se quiser consultar o saldo.');
+      return;
+    }
+    if (typeof accounts[0] !== 'string' || !/^0x[a-fA-F0-9]{40}$/.test(accounts[0])) {
+      clearWalletDisplay('A MetaMask retornou um endereço inválido.');
+      return;
+    }
+    walletAccount = accounts[0];
+    byId('wallet-status').textContent = 'Conta alterada; atualizando saldo…';
+    readMetaMaskBalance();
+  });
+  provider.on?.('chainChanged',()=>{
+    if (provider === walletProvider && walletAccount) {
+      byId('wallet-status').textContent = 'Rede alterada; atualizando saldo…';
+      readMetaMaskBalance();
+    }
+  });
+  provider.on?.('disconnect',()=>{
+    if (provider === walletProvider) clearWalletDisplay('MetaMask desconectada.');
+  });
+}
+walletConnectButton.addEventListener('click',async()=>{
+  if (walletProvider && walletAccount) {
+    await readMetaMaskBalance();
+    return;
+  }
+  const provider = findMetaMaskProvider();
+  if (!provider || typeof provider.request !== 'function') {
+    byId('wallet-status').textContent = 'MetaMask não detectada neste navegador. Instale ou abra a carteira e tente novamente.';
+    return;
+  }
+  walletConnectButton.disabled = true;
+  byId('wallet-status').textContent = 'Aguardando autorização no MetaMask…';
+  try {
+    const accounts = await provider.request({method:'eth_requestAccounts'});
+    if (!Array.isArray(accounts) || !accounts.length ||
+        typeof accounts[0] !== 'string' || !/^0x[a-fA-F0-9]{40}$/.test(accounts[0])) {
+      throw new Error('Nenhum endereço válido foi autorizado.');
+    }
+    walletProvider = provider;
+    walletAccount = accounts[0];
+    listenToMetaMask(provider);
+    byId('wallet-status').textContent = 'Carteira autorizada; lendo o saldo público…';
+    await readMetaMaskBalance();
+  } catch (error) {
+    byId('wallet-status').textContent = error.code === 4001
+      ? 'Conexão cancelada no MetaMask.'
+      : 'Não foi possível conectar à MetaMask: '+error.message;
+  } finally {
+    walletConnectButton.disabled = false;
+  }
+});
+const hiddenAmounts = new Set();
+try {
+  const saved = JSON.parse(localStorage.getItem('panel-hidden-balances') ?? '[]');
+  if (Array.isArray(saved)) for (const id of saved) hiddenAmounts.add(id);
+} catch {}
+const dashboardAmounts = [
+  ['day-profit','lucro do dia'],['profit','lucro do mês'],['balance','saldo final do mês'],['opening','abertura do mês'],
+  ['costs','custos do mês'],['initial','banca inicial'],['stakes','valor total das entradas'],['deposits','aportes'],
+  ['withdrawals','retiradas'],['net','lucro após custos'],['projected-total','lucro projetado'],['chart','evolução do caixa']
+];
+const eyeIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/><path class="eye-slash" d="M3 3 21 21"/></svg>';
+const amounts = new Map();
+for (const [id,label] of dashboardAmounts) {
+  const original = byId(id);
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'balance-toggle';
+  button.innerHTML = eyeIcon;
+  const host = original.closest('.panel')?.querySelector('.chart-head');
+  let value = original;
+  if (original.tagName === 'DD') {
+    value = document.createElement('span');
+    original.append(value,button);
+  } else {
+    (original.parentElement.querySelector('.metric-head') ?? host).append(button);
+  }
+  amounts.set(id,{value,button,label,text:''});
+  button.addEventListener('click',()=>{
+    if (hiddenAmounts.has(id)) hiddenAmounts.delete(id);
+    else hiddenAmounts.add(id);
+    try { localStorage.setItem('panel-hidden-balances',JSON.stringify([...hiddenAmounts])); } catch {}
+    displayAmount(id);
+  });
+}
+function displayAmount(id) {
+  const {value,button,label,text} = amounts.get(id);
+  const hidden = hiddenAmounts.has(id);
+  button.setAttribute('aria-pressed',String(hidden));
+  button.setAttribute('aria-label',(hidden?'Mostrar ':'Ocultar ')+label);
+  button.title = button.getAttribute('aria-label');
+  if (id === 'chart') {
+    value.hidden = hidden;
+    byId('chart-hidden').hidden = !hidden;
+  } else {
+    value.textContent = hidden ? '••••' : text;
+    if (id === 'balance') byId('delta').hidden = hidden;
+  }
+}
+for (const id of amounts.keys()) displayAmount(id);
+
+const profitDayInput = byId('profit-day');
+profitDayInput.addEventListener('change',()=>render());
+function selectedProfitDay(month,rows,today = dateNow()) {
+  const start = month+'-01';
+  const end = month+'-'+String(new Date(Number(month.slice(0,4)),Number(month.slice(5)),0).getDate()).padStart(2,'0');
+  profitDayInput.min = start;
+  profitDayInput.max = end;
+  const selected = profitDayInput.value;
+  if (selected >= start && selected <= end) return selected;
+  const settled = ledger.movements.filter(row=>row.kind==='entry' && isSettled(row) && cashDay(row).startsWith(month))
+    .sort((a,b)=>cashDay(b).localeCompare(cashDay(a)))[0];
+  return today.startsWith(month) ? today : settled ? cashDay(settled) : start;
+}
+function calculateDailyProfit(rows,day) {
+  const settled = rows.filter(row=>cashDay(row)===day && row.kind==='entry' && isSettled(row));
+  return {profit:settled.reduce((sum,row)=>sum+cashImpact(row),0),count:settled.length};
+}
+function calculate(month) {
+  const {settings} = ledger;
+  const adjustments = Object.entries(settings)
+    .filter(([key,cents])=>key.startsWith('profit-adjustment:') && cents !== 0)
+    .map(([key,profit])=>({day:key.slice(18),kind:'adjustment',description:'Ajuste do lucro mensal',profit}));
+  const movements = adjustments.length
+    ? [...ledger.movements,...adjustments].sort((a,b)=>b.day.localeCompare(a.day)) : ledger.movements;
+  const priorOpening = Object.keys(settings).filter(key => key.length === 7 && key < month).sort().at(-1);
+  const automatic = (priorOpening ? settings[priorOpening] : settings.initial ?? 0) +
+      movements.filter(row => cashDay(row).slice(0,7) < month &&
+        (!priorOpening || cashDay(row).slice(0,7) >= priorOpening)).reduce((sum,row) => sum + cashImpact(row),0);
+  const opening = settings[month] ?? automatic;
+  const rows = movements.filter(row => row.day.startsWith(month));
+  const total = (kind, key = 'amount') => rows.filter(row => row.kind === kind).reduce((sum,row) => sum + row[key],0);
+  const entries = rows.filter(row => row.kind === 'entry');
+  const settledInMonth = movements.filter(row=>row.kind==='entry' && isSettled(row) && cashDay(row).startsWith(month));
+  const adjustment = total('adjustment','profit');
+  const profit = settledInMonth.reduce((sum,row)=>sum+cashImpact(row),adjustment);
+  const costs = total('cost'), deposits = total('deposit'), withdrawals = total('withdrawal');
+  const pending = entries.filter(row=>!isSettled(row));
+  const projected = pending.reduce((sum,row)=>sum+toReais(row,row.projected ?? 0),0);
+  return {opening, rows, movements, profit, adjustment, costs, deposits, withdrawals, projected, pending:pending.length,
+    settled:entries.length-pending.length, settledInMonth:settledInMonth.length,
+    stakes:entries.reduce((sum,row)=>sum+(amountCurrency(row) === 'EUR' ? toReais(row,row.amount) : row.amount),0),
+    balance:opening + profit - costs + deposits - withdrawals};
+}
+function render() {
+  if (!ledger) return;
+  const showHouses = page === 'houses';
+  const showConverter = page === 'converter';
+  const showImport = page === 'import';
+  const showSurebets = page === 'surebets';
+  byId('quick-add-prints').hidden = !ledger.owner || !['surebets','entries'].includes(page);
+  byId('market-section').hidden = page !== 'overview';
+  byId('surebet-panel').hidden = !showImport;
+  byId('content').hidden = showHouses || showConverter || showImport || showSurebets;
+  byId('surebet-workspace').hidden = !showSurebets;
+  byId('converter').hidden = !showConverter;
+  byId('houses').hidden = !showHouses;
+  byId('period-control').hidden = showHouses || showConverter || showImport;
+  byId('role').textContent = ledger.username;
+  for (const button of document.querySelectorAll('[data-page]')) {
+    if (button.dataset.page===page) button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
+  }
+  if (showSurebets) {
+    byId('title').textContent = 'Arbitragem do mês';
+    renderSurebetWorkspace(monthInput.value);
+    return;
+  }
+  if (showImport) {
+    byId('title').textContent = 'Importar SureBet';
+    return;
+  }
+  if (showConverter) {
+    byId('title').textContent = 'Conversor de moedas';
+    return;
+  }
+  if (showHouses) {
+    byId('title').textContent = 'Casas';
+    renderHouses();
+    return;
+  }
+  const month = monthInput.value;
+  const totals = calculate(month);
+  const {opening,rows,profit,costs,deposits,withdrawals,stakes,balance} = totals;
+  const day = selectedProfitDay(month,rows);
+  profitDayInput.value = day;
+  const daily = calculateDailyProfit(ledger.movements,day);
+  renderGoal(totals, month);
+  const titles = {overview:'Visão geral',entries:'Entradas',cash:'Controle de caixa'};
+  const copy = {title:titles[page],
+    balance:money(balance),
+    delta:signed(balance-opening)+' no mês', opening:money(opening),
+    'opening-source':month in ledger.settings?'Definida manualmente':'Saldo trazido do histórico',
+    'day-profit':money(daily.profit),
+    'day-entry-count':daily.count === 1 ? '1 entrada concluída' : daily.count+' entradas concluídas',
+    profit:money(profit), costs:money(costs),
+    'entry-count':totals.settledInMonth+' liquidadas no mês · '+totals.pending+' pendentes da competência',
+    'cost-count':rows.filter(row=>row.kind==='cost').length+' lançamentos',
+    initial:Object.hasOwn(ledger.settings,'initial')?money(ledger.settings.initial):'A definir',
+    stakes:money(stakes), deposits:money(deposits), withdrawals:money(withdrawals), net:money(profit-costs),
+    'projected-total':money(totals.projected),
+    'ledger-title':{overview:'Movimentações do mês',entries:'Registro de entradas',cash:'Movimentações de caixa'}[page]
+  };
+  for (const [key,value] of Object.entries(copy)) {
+    const amount = amounts.get(key);
+    if (amount) {
+      amount.text = value;
+      displayAmount(key);
+    } else byId(key).textContent=value;
+  }
+  highlightResult(byId('profit-metric'),profit);
+  highlightResult(byId('day-profit-metric'),daily.profit);
+  highlightResult(amounts.get('net').value,profit-costs);
+  byId('overview').hidden=page==='entries';
+  byId('entry-filters').hidden=page!=='entries';
+  for (const control of document.querySelectorAll('[data-modal]')) {
+    const mode = control.dataset.modal;
+    control.hidden = !ledger.owner || (mode==='goal' && page!=='overview') || (page==='entries' && !['entry','rate'].includes(mode)) || (page==='cash' && ['entry','rate'].includes(mode));
+  }
+  const visible = page === 'entries' ? filterEntries(rows) : rows;
+  byId('ledger-info').textContent = visible.length + (visible.length===1?' registro':' registros');
+  renderDaily(visible);
+  renderTable(visible);
+  renderChart(opening,totals.movements,month);
+}
+function node(tag, text, className) {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  if (className) element.className = className;
+  return element;
+}
+function surebetMetadata(row) {
+  return row.surebet ? JSON.parse(row.surebet) : null;
+}
+function isSurebetRow(row) {
+  return row.kind === 'entry' && (Boolean(row.surebet) || Boolean(row.legs));
+}
+function getSurebetRows(month) {
+  return ledger.movements.filter(row=>isSurebetRow(row) && row.day.startsWith(month));
+}
+function renderSurebetWorkspace(month) {
+  const rows = getSurebetRows(month);
+  const totalStake = rows.reduce((sum,row)=>sum + toReais(row,row.amount),0);
+  const realized = ledger.movements.filter(row=>isSurebetRow(row) && isSettled(row) && cashDay(row).startsWith(month))
+    .reduce((sum,row)=>sum + cashImpact(row),0);
+  byId('surebet-count').textContent = String(rows.length);
+  byId('surebet-stakes').textContent = money(totalStake);
+  byId('surebet-realized').textContent = money(realized);
+  byId('surebet-empty').hidden = rows.length > 0;
+  const host = byId('surebet-list');
+  host.replaceChildren(...rows.map(row=>{
+    const meta = surebetMetadata(row) ?? {};
+    const legs = row.legs ? JSON.parse(row.legs) : [];
+    const card = node('article','','surebet-card');
+    const header = node('div','','surebet-card-head');
+    const heading = node('div');
+    heading.append(node('h3',row.description));
+    const books = meta.bookmakers || [...new Set(legs.map(leg=>leg.house).filter(Boolean))].join(' / ');
+    heading.append(node('p',[
+      row.day.split('-').reverse().join('/'),
+      legs.length+' '+(legs.length===1?'aposta':'apostas'),
+      books
+    ].filter(Boolean).join(' · '),'surebet-card-meta'));
+    header.append(heading);
+    const actions = node('div','','surebet-card-actions');
+    const state = node('span',isSettled(row)?'Liquidada':'Em aberto','tag');
+    actions.append(state);
+    if (meta.source_url) {
+      const source = node('a','Abrir oportunidade','secondary');
+      source.href = meta.source_url;
+      source.target = '_blank';
+      source.rel = 'noopener noreferrer';
+      actions.append(source);
+    }
+    if (meta.workflow === 'surebet-v1') {
+      const edit = node('button','Editar apostas e resultados','secondary');
+      edit.type = 'button';
+      edit.addEventListener('click',()=>openSurebetDialog(row));
+      actions.append(edit);
+    }
+    const prints = node('button',row.print_count?'Comprovantes ('+row.print_count+')':'Anexar comprovantes','quiet');
+    prints.type = 'button';
+    prints.addEventListener('click',()=>openEntryPrint(row));
+    actions.append(prints);
+    if (!isSettled(row) && meta.workflow !== 'surebet-v1') {
+      const settle = node('button','Registrar resultado','primary');
+      settle.type = 'button';
+      settle.addEventListener('click',()=>openSettlement(row));
+      actions.append(settle);
+    }
+    header.append(actions);
+    card.append(header);
+    const legList = node('div','','surebet-leg-list');
+    for (const [index,leg] of legs.entries()) {
+      const legCard = node('section','','surebet-leg-card');
+      const side = [leg.selection,leg.market].filter(Boolean).join(' · ') || 'Aposta '+(index+1);
+      legCard.append(node('strong',(leg.house || 'Casa não informada')+' · '+side));
+      const details = [
+        leg.odds ? 'Odd '+leg.odds : '',
+        leg.stake == null ? '' : money(leg.stake,leg.currency || 'BRL'),
+        leg.status === 'confirmed' ? 'Confirmada' : leg.status === 'planned' ? 'Planejada' : 'Detalhe legado',
+        leg.result === 'won' ? 'Ganhou' : leg.result === 'lost' ? 'Perdeu' : leg.result === 'void' ? 'Anulada' : ''
+      ].filter(Boolean);
+      legCard.append(node('p',details.join(' · ')));
+      if (leg.url) {
+        const betLink = node('a','Abrir aposta','quiet');
+        betLink.href = leg.url;
+        betLink.target = '_blank';
+        betLink.rel = 'noopener noreferrer';
+        legCard.append(betLink);
+      }
+      legList.append(legCard);
+    }
+    if (legs.length) card.append(legList);
+    const results = node('div','','surebet-card-result');
+    const stakeResult = node('div');
+    const stakeIncomplete = Boolean(meta.stake_incomplete) || legs.some(leg=>leg.status==='confirmed' && leg.stake==null);
+    stakeResult.append(
+      node('span',stakeIncomplete?'Stake identificada (parcial)':'Stake confirmada'),
+      node('strong',money(toReais(row,row.amount)))
+    );
+    results.append(stakeResult);
+    const profitResult = node('div');
+    profitResult.append(
+      node('span',isSettled(row)?'Lucro realizado':'Lucro mínimo projetado'),
+      node('strong',isSettled(row)?signed(cashImpact(row)):row.projected==null?'Aguardando todas as apostas':signed(toReais(row,row.projected)))
+    );
+    results.append(profitResult);
+    card.append(results);
+    if (!isSettled(row) && row.projected == null) {
+      card.append(node('p','Confirme todas as apostas, informe seleções opostas e revise se as regras de mercado coincidem.','surebet-muted'));
+    }
+    return card;
+  }));
+}
+function filterEntries(monthRows) {
+  const start = byId('filter-day').value;
+  const end = byId('filter-end').value;
+  const status = byId('filter-status').value;
+  const normalize = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const query = normalize(byId('entry-search').value.trim());
+  const scope = start || end ? ledger.movements : monthRows;
+  return scope.filter(row=>row.kind==='entry' && (!start || row.day>=start) && (!end || row.day<=end) &&
+    (!status || status === (isSettled(row) ? 'settled' : 'pending')) &&
+    (!query || normalize([row.description,row.surebet ?? '',row.legs ?? ''].join(' ')).includes(query)));
+}
+function renderGoal(totals, month) {
+  byId('goal-panel').hidden = page !== 'overview';
+  const goal = ledger.settings['goal:'+month] ?? 0;
+  const net = totals.profit-totals.costs;
+  const progress = goal ? Math.round(net*100/goal) : 0;
+  byId('goal-progress').hidden = !goal;
+  byId('goal-progress').value = Math.max(0,Math.min(100,progress));
+  byId('goal-copy').textContent = goal ? money(net)+' de '+money(goal)+' · '+progress+'% da meta líquida'
+    : 'Defina uma meta de lucro após custos para acompanhar o mês.';
+}
+function reportRows(month) {
+  const t = calculate(month);
+  const goal = ledger.settings['goal:'+month];
+  const surebets = getSurebetRows(month);
+  const surebetOpen = surebets.filter(row=>!isSettled(row));
+  const surebetStake = surebets.reduce((sum,row)=>sum+toReais(row,row.amount),0);
+  const surebetProfit = ledger.movements.filter(row=>isSurebetRow(row) && isSettled(row) && cashDay(row).startsWith(month))
+    .reduce((sum,row)=>sum+cashImpact(row),0);
+  const surebetProjected = surebetOpen.reduce((sum,row)=>sum+toReais(row,row.projected ?? 0),0);
+  return [
+    ['Competência',month.split('-').reverse().join('/')],
+    ['Abertura do mês',money(t.opening)],
+    ['Entradas registradas no mês já liquidadas',String(t.settled)],
+    ['Entradas liquidadas neste mês',String(t.settledInMonth)],
+    ['Entradas pendentes',String(t.pending)],
+    ['Valor total aplicado',money(t.stakes)],
+    ['Surebets registradas',String(surebets.length)],
+    ['Surebets em aberto',String(surebetOpen.length)],
+    ['Valor aplicado em surebets',money(surebetStake)],
+    ['Lucro realizado em surebets',money(surebetProfit)],
+    ['Projeção das surebets em aberto',money(surebetProjected)],
+    ['Lucro realizado',money(t.profit)],
+    ...(t.adjustment ? [['Ajuste do lucro mensal',money(t.adjustment)]] : []),
+    ['Lucro projetado das pendentes',money(t.projected)],
+    ['Custos',money(t.costs)],
+    ['Lucro após custos',money(t.profit-t.costs)],
+    ['Aportes',money(t.deposits)],
+    ['Retiradas',money(t.withdrawals)],
+    ['Saldo final',money(t.balance)],
+    ['Meta de lucro líquido',goal ? money(goal) : 'A definir']
+  ];
+}
+const reportDialog = byId('report-dialog');
+function openMonthlyReport() {
+  byId('report-lines').replaceChildren(...reportRows(monthInput.value).map(([label,value])=>{
+    const line = document.createElement('div');
+    line.append(node('dt',label),node('dd',value));
+    return line;
+  }));
+  reportDialog.showModal();
+}
+byId('monthly-report').addEventListener('click',openMonthlyReport);
+byId('monthly-report-surebet').addEventListener('click',openMonthlyReport);
+byId('report-close').addEventListener('click',()=>reportDialog.close());
+byId('report-download').addEventListener('click',()=>{
+  const month = monthInput.value;
+  const csv = reportRows(month).map(row=>row.map(value=>'"'+value.replaceAll('"','""')+'"').join(';')).join('\r\n');
+  const url = URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'bancadash-'+month+'.csv';
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+function highlightResult(element,value) {
+  if (element.tagName === 'TD') {
+    const badge = node('span',element.textContent,'result-badge');
+    element.replaceChildren(badge);
+    element = badge;
+  }
+  element.classList.add('result-highlight');
+  element.classList.toggle('result-loss',value<0);
+  element.classList.toggle('result-neutral',value===0);
+}
+function enableMobileCards(table) {
+  table.classList.add('mobile-cards');
+  table.setAttribute('role','table');
+  table.tHead.setAttribute('role','rowgroup');
+  table.tHead.rows[0].setAttribute('role','row');
+  const headers = Array.from(table.tHead.rows[0].cells,cell=>{
+    cell.setAttribute('role','columnheader');
+    return cell.textContent;
+  });
+  for (const body of table.tBodies) {
+    body.setAttribute('role','rowgroup');
+    for (const row of body.rows) {
+      row.setAttribute('role','row');
+      Array.from(row.cells).forEach((cell,index)=>{
+        cell.setAttribute('role','cell');
+        cell.dataset.label = headers[index];
+      });
+    }
+  }
+}
+function renderDaily(rows) {
+  const host = byId('daily');
+  rows = rows.filter(isSettled);
+  host.hidden = page !== 'entries' || !rows.length;
+  if (host.hidden) return;
+  const days = new Map();
+  for (const row of rows) {
+    const day = cashDay(row);
+    const totals = days.get(day) ?? {euro:0, reais:0, legacy:0, count:0, euroCount:0};
+    totals.count++;
+    if (row.currency === 'EUR') {
+      totals.euro += row.profit;
+      totals.reais += cashImpact(row);
+      totals.euroCount++;
+    } else totals.legacy += row.profit;
+    days.set(day, totals);
+  }
+  const heading = node('h2', 'Resultado por dia');
+  heading.style.marginBottom = '8px';
+  const table = document.createElement('table');
+  const header = table.createTHead().insertRow();
+  ['Data','Entradas','Resultado em €','Cotação (R$ por €)','Conversão para R$','Resultado final em R$'].forEach((name,index) => {
+    const th = node('th',name,index ? 'money' : '');
+    th.scope = 'col'; header.append(th);
+  });
+  const body = table.createTBody();
+  for (const [date, totals] of days) {
+    const tr = body.insertRow();
+    const amounts = [date.split('-').reverse().join('/'), totals.count,
+      totals.euroCount?signed(totals.euro,'EUR'):'–', totals.euroCount?rateLabel(rateFor(date)):'–',
+      totals.euroCount?signed(totals.reais):'–', signed(totals.reais+totals.legacy)];
+    amounts.forEach((value,index) => {
+      const cell=tr.insertCell(); cell.textContent=value;
+      if (index) cell.className='money';
+      if (index===2 && totals.euroCount) highlightResult(cell,totals.euro);
+      if (index===4 && totals.euroCount) highlightResult(cell,totals.reais);
+      if (index===5) highlightResult(cell,totals.reais+totals.legacy);
+    });
+  }
+  enableMobileCards(table);
+  host.replaceChildren(heading,table);
+}
+function renderTable(rows) {
+  const host = byId('table');
+  if (!rows.length) {
+    host.replaceChildren(node('p','Nenhum lançamento neste período.','empty'));
+    return;
+  }
+  const table = document.createElement('table');
+  const head = table.createTHead().insertRow();
+  const editFirst = ledger.owner && page === 'entries';
+  if (editFirst) {
+    const editHeader = node('th','Edição','entry-edit');
+    editHeader.scope = 'col';
+    head.append(editHeader);
+  }
+  ['Data','Tipo','Descrição','Valor','Resultado da entrada','Impacto no caixa (R$)',...(ledger.owner?['Ações']:[])].forEach((label,index) => {
+    const th = node('th',label,index>=3 && index<=5?'money':'');
+    th.scope='col'; head.append(th);
+  });
+  const body = table.createTBody();
+  for (const row of rows) {
+    const tr = body.insertRow();
+    let edit, statusAction;
+    if (ledger.owner && row.kind !== 'adjustment') {
+      edit = node('button','Editar',editFirst?'secondary':'quiet');
+      edit.setAttribute('aria-label','Editar '+row.description+' de '+row.day.split('-').reverse().join('/'));
+      edit.addEventListener('click',()=>openModal(row.kind==='entry'?'entry':'cash',row));
+      if (row.kind === 'entry') {
+        const settled = isSettled(row);
+        statusAction = node('button',settled?'Reabrir':'Concluir',settled?'secondary':'primary');
+        statusAction.setAttribute('aria-label',(settled?'Voltar para pendente: ':'Concluir ')+row.description);
+        if (settled) {
+          statusAction.title = 'Voltar para pendente';
+          statusAction.addEventListener('click',()=>reopenEntry(row.id,statusAction));
+        } else {
+          statusAction.addEventListener('click',()=>openSettlement(row));
+        }
+      }
+      if (editFirst) {
+        const cell = tr.insertCell();
+        cell.className = 'entry-edit';
+        if (statusAction) cell.append(statusAction);
+        cell.append(edit);
+      }
+    }
+    tr.insertCell().textContent=row.day.split('-').reverse().join('/');
+    tr.insertCell().append(node('span',kinds[row.kind],'tag '+row.kind));
+    const description=tr.insertCell();
+    description.className='description';
+    description.textContent=row.description;
+    if (row.kind==='entry') {
+      description.append(node('div',isSettled(row) ? 'Concluída' : 'Pendente','tag'));
+      const print = node('button',row.print_count ? 'Ver prints ('+row.print_count+')' : 'Anexar prints','quiet print-button');
+      print.addEventListener('click',()=>openEntryPrint(row));
+      description.append(print);
+    }
+    const legs = row.legs ? JSON.parse(row.legs) : [];
+    if (legs.length) {
+      const details = node('details','','surebet-source');
+      details.append(node('summary','Detalhes por casa'));
+      for (const leg of legs) {
+        const info = [leg.house,leg.market,leg.selection,leg.odds ? 'odd '+leg.odds : '',
+          leg.stake === null ? '' : money(leg.stake,leg.currency),
+          leg.status === 'planned' ? 'Planejada' : leg.status === 'confirmed' ? 'Confirmada' : ''];
+        const item = node('div');
+        item.append(node('p',info.filter(Boolean).join(' · ')));
+        if (leg.url) {
+          const link = node('a','Abrir aposta','quiet');
+          link.href=leg.url;
+          link.target='_blank';
+          link.rel='noopener noreferrer';
+          item.append(link);
+        }
+        details.append(item);
+      }
+      description.append(details);
+    }
+    if (row.surebet) {
+      const imported = JSON.parse(row.surebet);
+      const details = node('details','','surebet-source');
+      const summary = [imported.bookmakers, imported.percent == null ? '' : imported.percent.toLocaleString('pt-BR') + '%'].filter(Boolean).join(' · ');
+      details.append(node('summary', summary || 'Dados da SureBet'), node('pre',imported.source));
+      description.append(details);
+    }
+    const amount=tr.insertCell(); amount.className='money'; amount.textContent=row.kind==='adjustment'?'–':money(row.amount,amountCurrency(row));
+    const original=tr.insertCell(); original.className='money';
+    original.textContent = row.kind !== 'entry' ? '–' : isSettled(row)
+      ? signed(row.profit,row.currency ?? 'BRL') : row.projected == null ? '–' : signed(row.projected,row.currency ?? 'BRL')+' previsto';
+    if (row.kind==='entry' && isSettled(row)) highlightResult(original,row.profit);
+    const impact=cashImpact(row);
+    const value=tr.insertCell(); value.className='money '+(impact>=0?'positive':'negative'); value.textContent=isSettled(row)?signed(impact):'–';
+    if (row.kind==='entry' && isSettled(row)) highlightResult(value,impact);
+    if (ledger.owner) {
+      const actions=tr.insertCell(); actions.className='actions';
+      if (row.kind==='adjustment') continue;
+      const remove=node('button','Excluir','quiet');
+      remove.addEventListener('click',async()=>{
+        if (remove.disabled || !confirm('Excluir este lançamento? O saldo será recalculado.')) return;
+        remove.disabled=true;
+        try { await request({action:'delete',id:row.id}); await refresh(); }
+        catch(error) { report(error); remove.disabled=false; }
+      });
+      if (!editFirst) {
+        if (statusAction) actions.append(statusAction);
+        actions.append(edit);
+      }
+      actions.append(remove);
+    }
+  }
+  enableMobileCards(table);
+  host.replaceChildren(table);
+}
+const printDialog = byId('print-dialog');
+const printForm = byId('print-form');
+const printList = byId('print-list');
+const printError = byId('print-error');
+const printStatus = byId('print-status');
+const printClose = byId('print-close');
+const printSubmit = printForm.querySelector('[type=submit]');
+let printEndpoint;
+let printCount;
+function showPrintError(error) {
+  printError.textContent = error.message;
+  printError.hidden = false;
+}
+function setPrintBusy(busy) {
+  printSubmit.disabled = printClose.disabled = printForm.elements.image.disabled = busy;
+  for (const button of printList.querySelectorAll('button')) button.disabled = busy;
+}
+async function printRequest(path,options) {
+  const response = await fetch(path,options);
+  const data = await response.json().catch(()=>null);
+  if (!response.ok) throw new Error(data?.error ?? 'Não foi possível abrir ou salvar o print.');
+  return data;
+}
+async function loadEntryPrints() {
+  const {prints} = await printRequest(printEndpoint+'/list');
+  printCount = prints.length;
+  printList.replaceChildren(...prints.map((print,index)=>{
+    const item = node('details','','print-item');
+    item.append(node('summary',(index+1)+'. '+print.name));
+    const remove = node('button','Remover print','quiet');
+    remove.type = 'button';
+    remove.addEventListener('click',async()=>{
+      if (printSubmit.disabled || !confirm('Remover este print da entrada?')) return;
+      setPrintBusy(true);
+      printError.hidden = printStatus.hidden = true;
+      try {
+        await printRequest(printEndpoint+'/'+print.id,{method:'DELETE'});
+        await loadEntryPrints();
+        await refresh().catch(report);
+      } catch (error) { showPrintError(error); }
+      finally { setPrintBusy(false); }
+    });
+    const image = node('img','');
+    image.alt = print.name;
+    item.addEventListener('toggle',()=>{
+      if (item.open && !image.hasAttribute('src')) image.src = printEndpoint+'/'+print.id;
+    });
+    image.addEventListener('error',()=>showPrintError(new Error('Não foi possível abrir '+print.name+'.')));
+    item.append(image,remove);
+    return item;
+  }));
+}
+async function openEntryPrint(row) {
+  printEndpoint = '/api/entry-print/'+row.id;
+  byId('print-description').textContent = row.description;
+  printForm.reset();
+  printError.hidden = printStatus.hidden = true;
+  printList.replaceChildren();
+  printDialog.showModal();
+  setPrintBusy(true);
+  try { await loadEntryPrints(); }
+  catch (error) { showPrintError(error); }
+  finally { setPrintBusy(false); }
+}
+printForm.addEventListener('submit',async event=>{
+  event.preventDefault();
+  if (printSubmit.disabled) return;
+  const files = Array.from(printForm.elements.image.files);
+  printError.hidden = printStatus.hidden = true;
+  if (files.length+printCount > 12 || files.some(file=>file.size>5*1024*1024)) {
+    showPrintError(new Error('Selecione até 12 prints por entrada, com no máximo 5 MB cada.'));
+    return;
+  }
+  setPrintBusy(true);
+  let saved = 0;
+  const failed = [];
+  try {
+    for (const file of files) {
+      try {
+        await printRequest(printEndpoint,{method:'PUT',body:file,headers:{
+          'Content-Type':file.type || 'application/octet-stream','X-Print-Name':encodeURIComponent(file.name)
+        }});
+        saved++;
+      } catch (error) { failed.push({file,message:error.message}); }
+    }
+    if (saved) {
+      printStatus.textContent = saved===1 ? '1 print salvo.' : saved+' prints salvos.';
+      printStatus.hidden = false;
+      await loadEntryPrints();
+      await refresh().catch(report);
+    }
+    const remaining = new DataTransfer();
+    for (const item of failed) remaining.items.add(item.file);
+    printForm.elements.image.files = remaining.files;
+    if (failed.length) showPrintError(new Error(failed.map(item=>item.file.name+': '+item.message).join(' ')));
+  } catch (error) { showPrintError(error); }
+  finally { setPrintBusy(false); }
+});
+printClose.addEventListener('click',()=>printDialog.close());
+printDialog.addEventListener('cancel',event=>{if(printSubmit.disabled)event.preventDefault();});
+
+async function reopenEntry(id, button) {
+  if (button.disabled) return;
+  button.disabled = true;
+  try {
+    await request({action:'reopen-entry',id});
+    await refresh();
+  } catch (error) {
+    report(error);
+    button.disabled = false;
+  }
+}
+const settleDialog = byId('settle-dialog');
+const settleForm = byId('settle-form');
+const settleError = byId('settle-error');
+const settleSubmit = settleForm.querySelector('[type=submit]');
+let selectedEntryId;
+function openSettlement(row) {
+  selectedEntryId = row.id;
+  settleForm.reset();
+  settleForm.elements.settled_day.value = dateNow();
+  settleError.hidden = true;
+  const symbol = row.currency === 'EUR' ? '€' : 'R$';
+  byId('settle-profit-label').textContent = 'Lucro ou prejuízo realizado ('+symbol+')';
+  settleDialog.showModal();
+}
+byId('settle-cancel').addEventListener('click',()=>{
+  if (!settleSubmit.disabled) settleDialog.close();
+});
+settleDialog.addEventListener('cancel',event=>{
+  if (settleSubmit.disabled) event.preventDefault();
+});
+settleForm.addEventListener('submit',async event=>{
+  event.preventDefault();
+  if (settleSubmit.disabled) return;
+  settleSubmit.disabled = true;
+  settleError.hidden = true;
+  try {
+    await request({
+      action:'settle-entry',
+      id:selectedEntryId,
+      profit:parseMoney(settleForm.elements.profit.value),
+      settled_day:settleForm.elements.settled_day.value
+    });
+    settleDialog.close();
+    await refresh().catch(report);
+  } catch (error) {
+    settleError.textContent = error.message;
+    settleError.hidden = false;
+  } finally { settleSubmit.disabled = false; }
+});
+function renderChart(opening,rows,month) {
+  const [year,m] = month.split('-').map(Number);
+  const days = new Date(Date.UTC(year,m,0)).getUTCDate();
+  const totals = Array(days).fill(0);
+  for (const row of rows) {
+    const day = cashDay(row);
+    if (day.startsWith(month)) totals[Number(day.slice(-2))-1]+=cashImpact(row);
+  }
+  let current=opening;
+  const values=[opening,...totals.map(n=>current+=n)];
+  const min=Math.min(...values), max=Math.max(...values);
+  const points=values.map((n,i)=>[8+i*604/days,max===min?82:148-(n-min)*132/(max-min)]);
+  const line=points.map(point=>point.map(v=>v.toFixed(2)).join(',')).join(' ');
+  byId('chart').innerHTML='<svg viewBox="0 0 620 166" preserveAspectRatio="none" role="img" aria-label="Evolução do saldo diário"><path d="M8 16H612 M8 82H612 M8 148H612" stroke="var(--line)" fill="none"/><polygon points="8,154 '+line+' 612,154" fill="var(--chart-fill)"/><polyline points="'+line+'" fill="none" stroke="var(--accent)" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>';
+  const axis=node('div','','axis');
+  axis.append(node('span','Abertura'),node('span','Dia '+days));
+  byId('chart').append(axis,node('p','Mín. '+money(min)+' · Máx. '+money(max),'chart-note'));
+}
+function openModal(mode,row) {
+  if (!ledger.owner || busy) return;
+  form.reset();
+  byId('surebet-import').hidden = mode !== 'entry' || Boolean(row);
+  byId('surebet-import').open = mode === 'entry' && !row;
+  byId('surebet-status').textContent = '';
+  byId('surebet-status').className = '';
+  modal={mode,id:row?.id ?? crypto.randomUUID(),month:monthInput.value,currency:mode==='entry'?(row ? (row.currency ?? 'BRL') : 'EUR'):'BRL'};
+  modal.imported = row?.surebet ? JSON.parse(row.surebet) : null;
+  byId('surebet-fields').hidden = !modal.imported;
+  fields.bookmakers.value = modal.imported?.bookmakers ?? '';
+  fields.percent.value = modal.imported?.percent?.toLocaleString('pt-BR',{maximumFractionDigits:4}) ?? '';
+  const movement=mode==='entry' || mode==='cash';
+  byId('dialog-title').textContent=row?(mode==='entry'?'Editar entrada':'Editar movimento de caixa'):{
+    entry:'Nova entrada',cash:'Movimento de caixa',initial:'Banca inicial da operação',opening:'Abertura do mês',rate:'Cotação do dia',goal:'Meta mensal'
+  }[mode];
+  byId('kind-label').hidden=mode!=='cash';
+  byId('date-label').hidden=!movement && mode!=='rate';
+  byId('description-label').hidden=!movement;
+  fields.amount.closest('label').hidden=mode==='rate';
+  fields.amount.required=mode!=='rate';
+  fields.rate.required=mode==='rate' || modal.currency==='EUR';
+  byId('rate-label').hidden=!fields.rate.required;
+  byId('entry-status-label').hidden = mode !== 'entry';
+  byId('entry-details').hidden = mode !== 'entry';
+  byId('entry-details').open = false;
+  byId('leg-list').replaceChildren();
+  let legs = row?.legs ? JSON.parse(row.legs) : [];
+  if (!row?.legs && modal.imported?.source) {
+    try { legs = extractClipboardTable(modal.imported.source)?.legs ?? []; } catch {}
+  }
+  for (const leg of legs) addLeg(leg);
+  fields.entryStatus.value = row?.status ?? 'settled';
+  fields.projected.value = row?.projected == null ? '' : decimal(row.projected);
+  syncEntryStatus();
+  fields.day.required=movement || mode==='rate';
+  fields.description.required=movement;
+
+  fields.kind.value=row?.kind && row.kind!=='entry'?row.kind:'cost';
+  fields.day.value = row?.day ?? (page === 'import' ? dateNow() :
+    (byId('filter-day').value || (dateNow().startsWith(modal.month) ? dateNow() : modal.month+'-01')));
+  setRateField();
+  fields.description.value=row?.description ?? '';
+  const initial = ledger.settings.initial;
+  const opening = ledger.settings[modal.month] ?? calculate(modal.month).opening;
+  const existing = row?.amount ?? (mode==='initial'?initial:mode==='opening'?opening:mode==='goal'?ledger.settings['goal:'+modal.month]:null);
+  fields.amount.value=existing==null?'':decimal(existing);
+  fields.profit.value=row?.kind==='entry' && isSettled(row)?decimal(row.profit):'';
+  byId('description-caption').textContent=mode==='entry'?'Descrição (jogo e observações)':'Descrição do movimento';
+  const amountSymbol = amountCurrency(row) === 'EUR' ? '€' : 'R$';
+  const profitSymbol = modal.currency === 'EUR' ? '€' : 'R$';
+  byId('amount-caption').textContent=mode==='entry'?'Valor total aplicado ('+amountSymbol+')':'Valor (R$)';
+  byId('profit-caption').textContent='Lucro ou prejuízo realizado ('+profitSymbol+')';
+  byId('projected-caption').textContent='Lucro projetado ('+profitSymbol+') · opcional';
+  byId('hint').textContent={
+    goal:'Use uma meta de lucro após custos para o mês selecionado.',
+    rate:'A cotação atualiza a conversão de todas as entradas em euro desse dia.',
+    entry:'A entrada só afeta o caixa quando estiver concluída. Use um valor negativo em caso de prejuízo.',
+    cash:'Custos e retiradas reduzem o saldo. Aportes aumentam o saldo.',
+    initial:'Valor com que a operação começou, usado como base do primeiro saldo.',
+    opening:'Saldo no início de '+modal.month.split('-').reverse().join('/')+'. Ele substitui o saldo trazido do mês anterior.'
+  }[mode];
+  byId('form-error').hidden=true;
+  dialog.showModal();
+}
+let rateRequest = 0;
+async function fetchRateField() {
+  const ticket = ++rateRequest;
+  const day = fields.day.value;
+  const status = byId('rate-status');
+  const previous = fields.rate.value;
+  fields.rate.value = '';
+  status.textContent = 'Buscando cotação…';
+  try {
+    const quote = await request(null, '/api/eur-brl?day=' + encodeURIComponent(day));
+    // Ignora respostas antigas ou se você já digitou um valor.
+    if (ticket !== rateRequest || fields.rate.value) return;
+    fields.rate.value = quote.rate.toFixed(4).replace('.', ',');
+    const [date, time] = quote.date.split(' ');
+    status.textContent = 'Cotação de ' + date.split('-').reverse().join('/') +
+      (time ? ' às ' + time.slice(0,5) : '') + ' · ' + quote.source;
+    applyImportedAmounts();
+  } catch (error) {
+    if (ticket !== rateRequest) return;
+    if (!fields.rate.value) fields.rate.value = previous;
+    status.textContent = error.message + ' Confira ou digite o valor.';
+  }
+}
+function setRateField() {
+  rateRequest++;
+  const day = fields.day.value;
+  const saved = rateFor(day);
+  fields.rate.value = saved ? (saved / 10000).toFixed(4).replace('.', ',') : '';
+  const active = fields.rate.required && Boolean(day);
+  byId('rate-status').hidden = byId('rate-refresh').hidden = !active;
+  byId('rate-status').textContent = saved ? 'Cotação já salva para esta data.' : '';
+  if (!active) return;
+  // Ao editar, ou em data passada, mantém o valor salvo.
+  const editing = ledger.movements.some(row => row.id === modal.id);
+  if (!saved || modal.mode === 'rate' || (!editing && day >= dateNow())) fetchRateField();
+}
+byId('rate-refresh').addEventListener('click', fetchRateField);
+fields.rate.addEventListener('input', () => {
+  rateRequest++;
+  byId('rate-status').textContent = 'Valor digitado manualmente.';
+});
+fields.day.addEventListener('change', setRateField);
+form.addEventListener('submit',async(event)=>{
+  event.preventDefault();
+  if (busy) return;
+  busy=true;
+  const submit=form.querySelector('[type=submit]');
+  submit.disabled=true;
+  byId('form-error').hidden=true;
+  try {
+    const { mode,id,month,currency }=modal;
+    const amount=mode==='rate'?0:parseMoney(fields.amount.value);
+    if (mode==='rate') {
+      await request({action:'rate',day:fields.day.value,rate:parseRate(fields.rate.value)});
+      monthInput.value=fields.day.value.slice(0,7);
+      byId('filter-day').value=page==='entries'?fields.day.value:'';
+    } else if (['initial','opening','goal'].includes(mode)) {
+      await request({action:'setting',key:mode==='initial'?'initial':mode==='goal'?'goal:'+month:month,cents:amount});
+    } else {
+      await request({action:'movement',id,day:fields.day.value,description:fields.description.value,
+        kind:mode==='entry'?'entry':fields.kind.value,amount,
+        profit:mode==='entry' && fields.entryStatus.value==='settled' ? parseMoney(fields.profit.value) : 0,
+        status:mode==='entry' ? fields.entryStatus.value : undefined,
+        projected:mode==='entry' && fields.projected.value.trim() ? parseMoney(fields.projected.value) : null,
+        legs:mode==='entry' ? readLegs() : undefined,
+        rate:currency==='EUR'?parseRate(fields.rate.value):undefined,
+        surebet:modal.imported ? {source:modal.imported.source,bookmakers:fields.bookmakers.value,
+          percent:parseSureBetPercent(fields.percent.value)} : undefined});
+      if (page === 'import') {
+        byId('surebet-page-text').value = '';
+        page = 'entries';
+      }
+      monthInput.value=fields.day.value.slice(0,7);
+
+    }
+    await refresh();
+    dialog.close();
+  } catch(error) {
+    byId('form-error').textContent=error.message;
+    byId('form-error').hidden=false;
+  } finally {busy=false;submit.disabled=false;}
+});
+dialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
+byId('cancel').addEventListener('click',()=>{if(!busy)dialog.close();});
+monthInput.addEventListener('change',()=>{
+  if (!monthInput.value) monthInput.value=dateNow().slice(0,7);
+  byId('filter-day').value=''; byId('filter-end').value=''; render();
+});
+const filterIds = ['filter-day','filter-end','entry-search','filter-status'];
+for (const id of filterIds) byId(id).addEventListener(id==='entry-search'?'input':'change',render);
+byId('clear-filters').addEventListener('click',()=>{
+  for (const id of filterIds) byId(id).value = '';
+  render();
+});
+for (const button of document.querySelectorAll('[data-page]')) button.addEventListener('click',()=>{page=button.dataset.page;render();});
+for (const button of document.querySelectorAll('[data-modal]')) button.addEventListener('click',()=>openModal(button.dataset.modal));
+byId('surebet-paste-open').addEventListener('click',()=>{
+  openModal('entry');
+  if (dialog.open) byId('surebet-text').focus();
+});
+function syncEntryStatus() {
+  const entry = modal?.mode === 'entry';
+  const settled = fields.entryStatus.value === 'settled';
+  byId('profit-label').hidden = !entry || !settled;
+  fields.profit.required = entry && settled;
+  byId('projected-label').hidden = !entry || settled;
+}
+fields.entryStatus.addEventListener('change',syncEntryStatus);
+const legList = byId('leg-list');
+function addLeg(leg = {}) {
+  if (legList.children.length >= 12) return;
+  const row = node('div','','leg-row');
+  row.innerHTML = '<div class="fx-pair"><label>Casa<input data-leg="house" maxlength="100" required></label><label>Mercado<input data-leg="market" maxlength="120"></label></div><div class="fx-pair"><label>Odd<input data-leg="odds" inputmode="decimal" maxlength="12"></label><label>Valor apostado<input data-leg="stake" inputmode="decimal"></label><label>Moeda<select data-leg="currency"><option value="BRL">Real</option><option value="EUR">Euro</option><option value="USD">Dólar</option></select></label></div>';
+  for (const [key,value] of Object.entries(leg)) {
+    const input = row.querySelector('[data-leg="'+key+'"]');
+    if (input) input.value = key==='stake' && value!=null ? decimal(value) : (value ?? '');
+  }
+  const remove = node('button','Remover casa','quiet');
+  remove.type = 'button';
+  remove.addEventListener('click',()=>row.remove());
+  row.append(remove);
+  legList.append(row);
+}
+function readLegs() {
+  return Array.from(legList.children,row=>{
+    const values = Object.fromEntries(Array.from(row.querySelectorAll('[data-leg]'),field=>[field.dataset.leg,field.value.trim()]));
+    return {...values,stake:values.stake ? parseMoney(values.stake) : null};
+  });
+}
+byId('add-leg').addEventListener('click',()=>addLeg());
+
+const surebetCreateDialog = byId('surebet-create-dialog');
+const surebetCreateForm = byId('surebet-create-form');
+const surebetFormLegs = byId('surebet-form-legs');
+const surebetCreateSubmit = surebetCreateForm.querySelector('[type=submit]');
+let surebetEditId;
+function surebetRateValue(currency) {
+  if (currency === 'BRL') return 10000;
+  if (currency === 'USDT') {
+    const usdtBrl = Number(marketData?.prices?.USDTBRL);
+    return Number.isFinite(usdtBrl) && usdtBrl > 0 ? Math.round(usdtBrl * 10000) : null;
+  }
+  if (!fxData?.rates?.[currency] || !fxData?.rates?.BRL) return null;
+  return Math.round((fxData.rates.BRL / fxData.rates[currency]) * 10000);
+}
+const ticketIntakeConversion = byId('ticket-intake-conversion');
+const ticketIntakeConversionNote = byId('ticket-intake-conversion-note');
+const ticketIntakeConversionStorageKey = 'ticket-intake-conversion-mode';
+function ticketIntakeRateValue(currency, mode) {
+  return surebetRateValue(currency === 'USDT' && mode === 'parity' ? 'USD' : currency);
+}
+function updateTicketIntakeConversionNote() {
+  ticketIntakeConversionNote.textContent = ticketIntakeConversion.value === 'market'
+    ? 'Cada ticket é convertido para reais pela moeda identificada: USD e EUR usam as referências diárias do Frankfurter; USDT usa a cotação atual da Binance. Os lucros convertidos são somados no relatório mensal. A escolha fica salva neste navegador e não altera registros existentes.'
+    : 'Cada ticket é convertido para reais pela moeda identificada: USD e EUR usam as referências diárias do Frankfurter; USDT é tratado em paridade 1:1 com USD. Os lucros convertidos são somados no relatório mensal. A escolha fica salva neste navegador e não altera registros existentes.';
+}
+const ticketIntakeDialog = byId('ticket-intake-dialog');
+const ticketIntakeForm = byId('ticket-intake-form');
+const ticketIntakeError = byId('ticket-intake-error');
+const ticketIntakeStatus = byId('ticket-intake-status');
+const ticketIntakePreview = byId('ticket-intake-preview');
+const ticketIntakeRetry = byId('ticket-intake-retry');
+const ticketIntakeSave = byId('ticket-intake-save');
+const ticketIntakeFiles = ticketIntakeForm.elements.images;
+const ticketIntakePasteZone = byId('ticket-intake-paste-zone');
+const ticketIntakeFileList = byId('ticket-intake-file-list');
+const ticketIntakeAnalyze = byId('ticket-intake-analyze');
+let selectedTicketFiles = [];
+let analyzedGroups = [];
+let analyzedFiles = [];
+let ticketEntryIds = [];
+const savedTicketGroups = new Set();
+const attachedTicketFiles = new Map();
+function openTicketIntake() {
+  ticketIntakeForm.reset();
+  const savedConversionMode = localStorage.getItem(ticketIntakeConversionStorageKey);
+  ticketIntakeConversion.value = savedConversionMode === 'market' ? 'market' : 'parity';
+  updateTicketIntakeConversionNote();
+  ticketIntakeRetry.disabled = false;
+  ticketIntakeRetry.hidden = true;
+  ticketIntakeSave.disabled = false;
+  ticketIntakeAnalyze.disabled = false;
+  byId('ticket-intake-close').disabled = false;
+  ticketIntakeFiles.disabled = false;
+  ticketIntakeError.hidden = ticketIntakeStatus.hidden = true;
+  ticketIntakeSave.hidden = true;
+  ticketIntakeSave.textContent = 'Confirmar e salvar';
+  ticketIntakePreview.replaceChildren();
+  selectedTicketFiles = [];
+  updateTicketIntakeFileList();
+  ticketIntakePasteZone.replaceChildren(document.createTextNode('Copie a captura no Lightshot, clique aqui e cole com Ctrl+V (ou ⌘+V no Mac).'));
+  ticketIntakePasteZone.contentEditable = 'true';
+  ticketIntakeAnalyze.hidden = true;
+  analyzedGroups = [];
+  analyzedFiles = [];
+  ticketEntryIds = [];
+  savedTicketGroups.clear();
+  attachedTicketFiles.clear();
+  ticketIntakeDialog.showModal();
+}
+function updateTicketIntakeFileList() {
+  if (selectedTicketFiles.length === 0) {
+    ticketIntakeFileList.textContent = 'Nenhum print selecionado.';
+    return;
+  }
+  const list = node('ul');
+  for (const file of selectedTicketFiles) list.append(node('li',file.name));
+  ticketIntakeFileList.replaceChildren(
+    node('strong',selectedTicketFiles.length+' print(s) selecionado(s):'),
+    list
+  );
+}
+function appendTicketIntakeFiles(files) {
+  const fileKey = file=>[file.name,file.size,file.lastModified].join('|');
+  const keys = new Set(selectedTicketFiles.map(fileKey));
+  const additions = files.filter(file=>{
+    const key = fileKey(file);
+    if (keys.has(key)) return false;
+    keys.add(key);
+    return true;
+  });
+  if (selectedTicketFiles.length+additions.length > 12) {
+    throw new Error('O lote pode ter no máximo 12 prints.');
+  }
+  selectedTicketFiles.push(...additions);
+}
+function resetTicketIntakeAnalysis() {
+  analyzedGroups = [];
+  analyzedFiles = [];
+  ticketEntryIds = [];
+  savedTicketGroups.clear();
+  attachedTicketFiles.clear();
+  ticketIntakePreview.replaceChildren();
+  ticketIntakeSave.hidden = true;
+  ticketIntakeAnalyze.hidden = true;
+  ticketIntakeRetry.hidden = true;
+  ticketIntakeError.hidden = ticketIntakeStatus.hidden = true;
+  ticketIntakeError.textContent = '';
+  ticketIntakeStatus.textContent = '';
+}
+ticketIntakeFiles.addEventListener('change',()=>{
+  try {
+    appendTicketIntakeFiles(Array.from(ticketIntakeFiles.files));
+  } catch(error) {
+    ticketIntakeError.textContent = error.message;
+    ticketIntakeError.hidden = false;
+    return;
+  }
+  resetTicketIntakeAnalysis();
+  updateTicketIntakeFileList();
+  if (selectedTicketFiles.length) analyzeTicketSelections();
+});
+ticketIntakePasteZone.addEventListener('paste',event=>{
+  event.preventDefault();
+  const imageItems = Array.from(event.clipboardData?.items ?? [])
+    .filter(item=>item.kind === 'file' && item.type.startsWith('image/'));
+  const supported = imageItems.filter(item=>
+    ['image/png','image/jpeg','image/webp'].includes(item.type)
+  );
+  if (supported.length === 0) {
+    ticketIntakeStatus.textContent = imageItems.length
+      ? 'A captura copiada deve estar em PNG, JPG ou WebP.'
+      : 'A área de transferência não contém uma imagem. Copie a captura no Lightshot e tente novamente.';
+    ticketIntakeStatus.hidden = false;
+    return;
+  }
+  const pasted = supported.map((item,index)=>{
+    const image = item.getAsFile();
+    if (!image) return null;
+    const extension = {'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[item.type];
+    return new File([image],'captura-colada-'+Date.now()+'-'+index+'.'+extension,{
+      type:item.type,lastModified:Date.now()
+    });
+  }).filter(Boolean);
+  if (pasted.length === 0) {
+    ticketIntakeStatus.textContent = 'Não consegui obter a imagem da área de transferência. Copie a captura novamente no Lightshot.';
+    ticketIntakeStatus.hidden = false;
+    return;
+  }
+  try {
+    appendTicketIntakeFiles(pasted);
+  } catch(error) {
+    ticketIntakeError.textContent = error.message;
+    ticketIntakeError.hidden = false;
+    return;
+  }
+  resetTicketIntakeAnalysis();
+  updateTicketIntakeFileList();
+  if (selectedTicketFiles.length >= 2) {
+    ticketIntakeAnalyze.textContent = 'Analisar '+selectedTicketFiles.length+' prints';
+    ticketIntakeAnalyze.hidden = false;
+    ticketIntakeStatus.textContent = 'Captura adicionada. Quando terminar de colar todos os prints, analise o lote.';
+  } else {
+    ticketIntakeStatus.textContent = 'Captura adicionada. Cole pelo menos mais um print para analisar.';
+  }
+  ticketIntakeStatus.hidden = false;
+});
+function setTicketIntakeBusy(busy) {
+  ticketIntakeRetry.disabled = busy;
+  ticketIntakeAnalyze.disabled = busy;
+  ticketIntakeConversion.disabled = busy;
+  ticketIntakeFiles.disabled = busy;
+  ticketIntakePasteZone.contentEditable = String(!busy);
+  byId('ticket-intake-close').disabled = busy;
+  if (!busy && analyzedGroups.length > 0) ticketIntakeSave.hidden = false;
+  if (busy) {
+    ticketIntakeSave.hidden = true;
+    ticketIntakeAnalyze.hidden = true;
+  }
+}
+function ticketEventsMatch(first, second) {
+  if (!Array.isArray(first.teams) || !Array.isArray(second.teams) ||
+      first.teams.length === 0 || second.teams.length === 0) return false;
+  const similarity = (a,b) => {
+    if (!a.length || !b.length) return 0;
+    const shared = a.filter(token=>b.includes(token)).length;
+    return shared/Math.min(a.length,b.length);
+  };
+  if (first.teams.length === 1 || second.teams.length === 1) {
+    const partial = first.teams.length === 1 ? first.teams : second.teams;
+    const complete = first.teams.length === 1 ? second.teams : first.teams;
+    return Math.max(...complete.map(team=>similarity(partial[0],team))) >= .65;
+  }
+  const direct = (similarity(first.teams[0],second.teams[0])+similarity(first.teams[1],second.teams[1]))/2;
+  const reverse = (similarity(first.teams[0],second.teams[1])+similarity(first.teams[1],second.teams[0]))/2;
+  return Math.max(direct,reverse) >= .62;
+}
+function groupTicketsByEvent(tickets) {
+  const groups = [];
+  for (const ticket of tickets) {
+    const matches = groups.filter(group=>group.some(existing=>ticketEventsMatch(ticket,existing)));
+    if (matches.length > 1) {
+      throw new Error('O evento "'+ticket.event+'" combina com mais de um jogo. Confira os prints para evitar misturar partidas.');
+    }
+    if (matches.length === 0) groups.push([ticket]);
+    else matches[0].push(ticket);
+  }
+  const incomplete = groups.filter(group=>
+    group.length < 2 || new Set(group.map(ticket=>ticket.sourceIndex)).size < 2
+  );
+  if (incomplete.length) {
+    const events = incomplete.map(group=>group[0].event).join(', ');
+    throw new Error('Não encontrei tickets do mesmo jogo em pelo menos dois prints para: '+events+'. Inclua os prints das outras casas.');
+  }
+  return groups;
+}
+function ticketGroupEvent(group) {
+  return group.reduce((best,ticket)=>ticket.event.length > best.event.length ? ticket : best,group[0]).event;
+}
+function ticketGroupProjectedProfit(group) {
+  const returns = new Map();
+  let market = null;
+  let totalStake = 0n;
+  const roundPositiveRatio = (numerator,denominator)=>
+    (2n*numerator+denominator)/(2n*denominator);
+  for (const ticket of group) {
+    const currentMarket = String(ticket.market ?? '').trim().replace(/\s+/g,' ').toLowerCase();
+    const selection = String(ticket.selection ?? '').trim().replace(/\s+/g,' ').toLowerCase();
+    const stake = Number(ticket.stake);
+    const rate = Number(ticket.rate_brl);
+    const oddsText = String(ticket.odds ?? '').trim().replace(',','.');
+    const oddsMatch = oddsText.match(/^(\d+)(?:\.(\d+))?$/);
+    if (!currentMarket || currentMarket === 'resultado' || !selection ||
+        selection === 'seleção não identificada' || !Number.isSafeInteger(stake) || stake <= 0 ||
+        !Number.isSafeInteger(rate) || rate <= 0 || !oddsMatch || oddsText.length > 32) return null;
+    if (market !== null && market !== currentMarket) return null;
+    market = currentMarket;
+    const fractional = oddsMatch[2] ?? '';
+    const oddsDenominator = 10n**BigInt(fractional.length);
+    const oddsNumerator = BigInt(oddsMatch[1])*oddsDenominator+BigInt(fractional || '0');
+    if (oddsNumerator < oddsDenominator) return null;
+    const stakeBrl = roundPositiveRatio(BigInt(stake)*BigInt(rate),10000n);
+    const payoutBrl = roundPositiveRatio(
+      BigInt(stake)*oddsNumerator*BigInt(rate),
+      oddsDenominator*10000n
+    );
+    totalStake += stakeBrl;
+    const selectionReturn = (returns.get(selection) ?? 0n)+payoutBrl;
+    if (totalStake > BigInt(Number.MAX_SAFE_INTEGER) ||
+        selectionReturn > BigInt(Number.MAX_SAFE_INTEGER)) return null;
+    returns.set(selection,selectionReturn);
+  }
+  if (returns.size < 2) return null;
+  const minimumReturn = [...returns.values()].reduce((minimum,value)=>value < minimum ? value : minimum);
+  const projected = minimumReturn-totalStake;
+  return projected <= BigInt(Number.MAX_SAFE_INTEGER) &&
+      projected >= BigInt(Number.MIN_SAFE_INTEGER) ? Number(projected) : null;
+}
+async function analyzeTicketFile(file) {
+  if (!file || file.size === 0 || file.size > 5*1024*1024) {
+    throw new Error('Escolha prints válidos de até 5 MB cada.');
+  }
+  if (!['image/png','image/jpeg','image/webp'].includes(file.type)) {
+    throw new Error('Use imagens PNG, JPG ou WebP.');
+  }
+  const response = await fetch('/api/ocr-ticket',{
+    method:'POST',
+    headers:{'Content-Type':file.type},
+    body:file
+  });
+  const data = await response.json().catch(()=>null);
+  if (!response.ok) throw new Error(data?.error ?? 'Não foi possível ler um dos prints.');
+  if (!Array.isArray(data?.tickets) || data.tickets.length === 0) {
+    throw new Error('Não encontrei tickets reconhecíveis nesse print.');
+  }
+  return data.tickets;
+}
+function ticketResultText(ticket) {
+  if (ticket.result === 'pending') return 'Aposta pendente';
+  const net = ticket.net_profit ?? (ticket.result === 'lost' ? -ticket.stake : 0);
+  const brl = Math.round(net*ticket.rate_brl/10000);
+  return (brl >= 0 ? 'Lucro líquido: ' : 'Prejuízo líquido: ')+money(brl);
+}
+function renderTicketPreview(groups) {
+  ticketIntakePreview.replaceChildren(...groups.map((group,index)=>{
+    const item = node('div','','ticket-preview-item');
+    item.append(node('strong',(index+1)+'. '+ticketGroupEvent(group)));
+    for (const [ticketIndex,ticket] of group.entries()) {
+      item.append(node('span',(ticketIndex+1)+') '+ticket.house+' · '+ticket.market+' · '+ticket.selection+' · '+
+        (ticket.stake == null ? 'stake não visível' : 'stake '+money(ticket.stake,ticket.currency))+
+        ' · '+ticketResultText(ticket)));
+    }
+    const allSettled = group.every(ticket=>ticket.result !== 'pending');
+    if (allSettled) {
+      const net = group.reduce((sum,ticket)=>sum+Math.round(
+        (ticket.net_profit ?? (ticket.result === 'lost' ? -ticket.stake : 0))*ticket.rate_brl/10000
+      ),0);
+      item.append(node('strong',(net >= 0 ? 'Lucro líquido: ' : 'Prejuízo líquido: ')+money(net)));
+    } else {
+      const projected = ticketGroupProjectedProfit(group);
+      item.append(projected == null
+        ? node('span','Projeção indisponível: confira stakes, odds, seleções e mercado.')
+        : node('strong',(projected >= 0 ? 'Lucro mínimo projetado: ' : 'Prejuízo mínimo projetado: ')+money(projected)));
+    }
+    return item;
+  }));
+  const groupResults = groups.map(group=>{
+    if (group.every(ticket=>ticket.result !== 'pending')) {
+      return group.reduce((sum,ticket)=>sum+Math.round(
+        (ticket.net_profit ?? (ticket.result === 'lost' ? -ticket.stake : 0))*ticket.rate_brl/10000
+      ),0);
+    }
+    return ticketGroupProjectedProfit(group);
+  });
+  if (groupResults.every(result=>result !== null)) {
+    const total = groupResults.reduce((sum,result)=>sum+result,0);
+    const hasProjection = groups.some(group=>group.some(ticket=>ticket.result === 'pending'));
+    ticketIntakePreview.append(node('strong',
+      (total >= 0 ? (hasProjection ? 'Total (realizado + mínimo projetado): ' : 'Lucro líquido total: ')
+        : (hasProjection ? 'Total (realizado + mínimo projetado): ' : 'Prejuízo líquido total: '))+money(total)));
+    if (hasProjection) {
+      ticketIntakePreview.append(node('p','Projeção pelo menor retorno identificado, não lucro já realizado. Confira se as seleções cobrem todos os resultados possíveis e se as regras e taxas das casas coincidem.','ticket-intake-note'));
+    }
+  } else {
+    ticketIntakePreview.append(node('strong','O total projetado depende de stakes, odds e seleções legíveis em todos os jogos.'));
+  }
+}
+byId('surebet-create-open').addEventListener('click',openTicketIntake);
+byId('quick-add-prints').addEventListener('click',openTicketIntake);
+byId('ticket-intake-close').addEventListener('click',()=>ticketIntakeDialog.close());
+ticketIntakeAnalyze.addEventListener('click',analyzeTicketSelections);
+ticketIntakeConversion.addEventListener('change',()=>{
+  localStorage.setItem(ticketIntakeConversionStorageKey,ticketIntakeConversion.value);
+  updateTicketIntakeConversionNote();
+  if (selectedTicketFiles.length) {
+    analyzeTicketSelections();
+  }
+});
+async function analyzeTicketSelections() {
+  if (ticketIntakeRetry.disabled) return;
+  ticketIntakeError.hidden = ticketIntakeStatus.hidden = true;
+  ticketIntakeError.textContent = '';
+  ticketIntakeStatus.textContent = '';
+  ticketIntakePreview.replaceChildren();
+  ticketIntakeSave.hidden = true;
+  analyzedGroups = [];
+  analyzedFiles = [];
+  ticketEntryIds = [];
+  savedTicketGroups.clear();
+  attachedTicketFiles.clear();
+  const files = selectedTicketFiles.slice();
+  setTicketIntakeBusy(true);
+  ticketIntakeStatus.textContent = 'Lendo os prints localmente…';
+  ticketIntakeStatus.hidden = false;
+  try {
+    if (files.length < 2 || files.length > 12) {
+      throw new Error('Selecione de 2 a 12 prints para analisar juntos.');
+    }
+    const tickets = [];
+    for (const [sourceIndex,file] of files.entries()) {
+      ticketIntakeStatus.textContent = 'Lendo print '+(sourceIndex+1)+' de '+files.length+' localmente…';
+      const extracted = await analyzeTicketFile(file);
+      tickets.push(...extracted.map(ticket=>({...ticket,sourceIndex})));
+    }
+    const groups = groupTicketsByEvent(tickets);
+    if (tickets.some(ticket=>ticket.result === 'pending' && !ticket.odds)) {
+      throw new Error('Não consegui ler a odd de uma aposta pendente. Envie o ticket expandido com a odd visível.');
+    }
+    const currencies = new Set(tickets.map(ticket=>ticket.currency));
+    const conversionMode = ticketIntakeConversion.value;
+    const useMarketUsdt = currencies.has('USDT') && conversionMode === 'market';
+    if (useMarketUsdt) await ensureMarketData();
+    if (currencies.has('USD') || currencies.has('EUR') ||
+        (currencies.has('USDT') && conversionMode === 'parity')) await ensureFxData();
+    for (const ticket of tickets) {
+      ticket.rate_brl = ticketIntakeRateValue(ticket.currency,conversionMode);
+      if (!Number.isSafeInteger(ticket.rate_brl) || ticket.rate_brl <= 0) {
+        throw new Error('Não consegui obter a cotação para '+ticket.currency+'. Tente novamente quando houver conexão.');
+      }
+      ticket.rate_date = ticket.currency === 'BRL' ? '' :
+        ticket.currency === 'USDT' && conversionMode === 'market' ?
+        (marketData?.fetched_at?.slice(0,10) ?? dateNow()) :
+        (fxData?.date ?? dateNow());
+    }
+    analyzedGroups = groups;
+    analyzedFiles = files;
+    ticketEntryIds = groups.map(()=>crypto.randomUUID());
+    savedTicketGroups.clear();
+    attachedTicketFiles.clear();
+    renderTicketPreview(groups);
+    ticketIntakeSave.textContent = 'Confirmar e salvar '+groups.length+' jogos';
+    ticketIntakeStatus.textContent = 'Encontrei '+tickets.length+' tickets agrupados em '+groups.length+' jogos. Confira a prévia antes de salvar.';
+    ticketIntakeRetry.hidden = true;
+  } catch(error) {
+    ticketIntakeError.textContent = error.message;
+    ticketIntakeError.hidden = false;
+    ticketIntakeStatus.hidden = true;
+    ticketIntakeRetry.hidden = false;
+  } finally {
+    setTicketIntakeBusy(false);
+  }
+}
+ticketIntakeRetry.addEventListener('click',analyzeTicketSelections);
+ticketIntakeForm.addEventListener('submit',async event=>{
+  event.preventDefault();
+  if (ticketIntakeSave.disabled || analyzedGroups.length === 0 ||
+      ticketEntryIds.length !== analyzedGroups.length || analyzedFiles.length < 2) return;
+  setTicketIntakeBusy(true);
+  ticketIntakeSave.disabled = true;
+  ticketIntakeError.hidden = true;
+  ticketIntakeStatus.textContent = 'Salvando '+analyzedGroups.length+' jogos e anexando os prints…';
+  ticketIntakeStatus.hidden = false;
+  const day = dateNow();
+  try {
+    for (const [groupIndex,group] of analyzedGroups.entries()) {
+      const id = ticketEntryIds[groupIndex];
+      const tickets = group;
+      const event = ticketGroupEvent(tickets);
+      if (!savedTicketGroups.has(groupIndex)) {
+        const legs = tickets.map(ticket=>({
+          house:ticket.house,
+          market:ticket.market,
+          selection:ticket.selection,
+          odds:ticket.odds,
+          stake:ticket.stake,
+          currency:ticket.currency,
+          status:'confirmed',
+          result:ticket.result,
+          net_profit:ticket.net_profit,
+          rate_brl:ticket.rate_brl,
+          rate_date:ticket.rate_date,
+          url:''
+        }));
+        await request({
+          action:'movement',
+          id,
+          day,
+          kind:'entry',
+          description:event,
+          status:'pending',
+          legs,
+          surebet:{
+            workflow:'surebet-v1',
+            source_url:'',
+            source:'OCR local',
+            bookmakers:[...new Set(tickets.map(ticket=>ticket.house))].join(' / ').slice(0,240),
+            percent:null
+          },
+          settled_day:day
+        });
+        savedTicketGroups.add(groupIndex);
+      }
+      const attached = attachedTicketFiles.get(groupIndex) ?? new Set();
+      attachedTicketFiles.set(groupIndex,attached);
+      const sourceIndexes = [...new Set(tickets.map(ticket=>ticket.sourceIndex))].sort((a,b)=>a-b);
+      for (const fileIndex of sourceIndexes) {
+        if (attached.has(fileIndex)) continue;
+        const file = analyzedFiles[fileIndex];
+        const response = await fetch('/api/entry-print/'+id,{
+          method:'PUT',
+          headers:{'Content-Type':file.type,'X-Print-Name':encodeURIComponent(file.name)},
+          body:file
+        });
+        const data = await response.json().catch(()=>null);
+        if (!response.ok) throw new Error('A arbitragem de '+event+' foi salva, mas não consegui anexar '+file.name+': '+(data?.error ?? 'falha ao salvar o print.'));
+        attached.add(fileIndex);
+      }
+    }
+    monthInput.value = day.slice(0,7);
+    await refresh();
+    ticketIntakeDialog.close();
+  } catch(error) {
+    ticketIntakeError.textContent = error.message;
+    ticketIntakeError.hidden = false;
+    ticketIntakeStatus.hidden = true;
+    await refresh().catch(refreshError=>report(refreshError));
+  } finally {
+    setTicketIntakeBusy(false);
+    ticketIntakeSave.disabled = false;
+    if (savedTicketGroups.size > 0) {
+      ticketIntakeFiles.disabled = true;
+      ticketIntakeConversion.disabled = true;
+      ticketIntakeRetry.disabled = true;
+    }
+  }
+});
+function setSurebetLegRate(row) {
+  const currency = row.querySelector('[data-leg="currency"]').value;
+  const rateField = row.querySelector('[data-leg="rate_brl"]');
+  const rate = surebetRateValue(currency);
+  rateField.value = rate == null ? '' : (rate / 10000).toFixed(4).replace('.', ',');
+  row.querySelector('[data-leg="rate_date"]').value = currency === 'BRL' ? '' :
+    currency === 'USDT' ? (marketData?.fetched_at?.slice(0,10) ?? '') : (fxData?.date ?? '');
+}
+function addSurebetFormLeg(leg = {}) {
+  if (surebetFormLegs.children.length >= 12) return;
+  const row = node('section','','surebet-form-leg');
+  row.innerHTML = '<header><strong>Aposta '+(surebetFormLegs.children.length+1)+'</strong><button type="button" class="quiet" data-remove-leg>Remover</button></header>'+
+    '<div class="surebet-form-grid">'+
+    '<label>Casa<input data-leg="house" list="bookmaker-options" maxlength="100" required placeholder="Selecione ou digite"></label>'+
+    '<label>Mercado<input data-leg="market" maxlength="120" placeholder="Total de gols 1,5"></label>'+
+    '<label>Seleção<input data-leg="selection" maxlength="120" placeholder="Mais de 1,5"></label>'+
+    '<label>Odd decimal<input data-leg="odds" inputmode="decimal" maxlength="12" placeholder="2,10"></label>'+
+    '<label>Stake<input data-leg="stake" inputmode="decimal" placeholder="0,00"></label>'+
+    '<label>Moeda<select data-leg="currency"><option value="BRL">BRL · real</option><option value="USD">USD · dólar</option><option value="EUR">EUR · euro</option><option value="USDT">USDT · Tether</option></select></label>'+
+    '<label>Conversão para R$<input data-leg="rate_brl" inputmode="decimal" readonly aria-label="Cotação de referência para reais"></label>'+
+    '<label>Situação<select data-leg="status"><option value="confirmed">Confirmada</option><option value="planned">Ainda não confirmada</option></select></label>'+
+    '<label>Resultado<select data-leg="result"><option value="pending">Aguardando</option><option value="won">Ganhou</option><option value="lost">Perdeu</option><option value="void">Anulada</option></select></label>'+
+    '<label class="surebet-link-field">Link direto para a aposta<input data-leg="url" type="url" maxlength="2000" placeholder="https://..."></label>'+
+    '</div><input type="hidden" data-leg="rate_date"><input type="hidden" data-leg="net_profit">';
+  for (const [key,value] of Object.entries(leg)) {
+    const field = row.querySelector('[data-leg="'+key+'"]');
+    if (field) {
+      if (key === 'stake' && value != null) field.value = decimal(value);
+      else if (key === 'net_profit' && value != null) field.value = decimal(value);
+      else if (key === 'rate_brl' && value != null) field.value = (value/10000).toFixed(4).replace('.', ',');
+      else field.value = value ?? '';
+    }
+  }
+  const currency = row.querySelector('[data-leg="currency"]');
+  const status = row.querySelector('[data-leg="status"]');
+  const result = row.querySelector('[data-leg="result"]');
+  if (!leg.currency) currency.value = 'BRL';
+  const syncRequirements = () => {
+    const confirmed = status.value === 'confirmed';
+    for (const key of ['market','selection','stake']) {
+      row.querySelector('[data-leg="'+key+'"]').required = confirmed;
+    }
+    row.querySelector('[data-leg="odds"]').required = confirmed &&
+      result.value === 'pending' && !row.querySelector('[data-leg="net_profit"]').value;
+    result.disabled = !confirmed;
+    if (!confirmed) result.value = 'pending';
+  };
+  syncRequirements();
+  if (!leg.rate_brl) setSurebetLegRate(row);
+  row.querySelector('[data-remove-leg]').addEventListener('click',()=>{
+    row.remove();
+    Array.from(surebetFormLegs.children).forEach((item,index)=>item.querySelector('header strong').textContent='Aposta '+(index+1));
+    updateSurebetPreview();
+  });
+  currency.addEventListener('change',async()=>{
+    if (currency.value !== 'BRL') {
+      try {
+        if (currency.value === 'USDT') {
+          await ensureMarketData();
+        } else if (!fxData || Date.now()-fxData.fetchedAt>3600000) {
+          await ensureFxData();
+        }
+      }
+      catch(error) {
+        byId('surebet-create-error').textContent=error.message;
+        byId('surebet-create-error').hidden=false;
+      }
+    }
+    setSurebetLegRate(row);
+    updateSurebetPreview();
+  });
+  status.addEventListener('change',()=>{ syncRequirements(); updateSurebetPreview(); });
+  result.addEventListener('change',updateSurebetPreview);
+  row.addEventListener('input',updateSurebetPreview);
+  surebetFormLegs.append(row);
+}
+function readSurebetFormLegs() {
+  return Array.from(surebetFormLegs.children,row=>{
+    const values = Object.fromEntries(Array.from(row.querySelectorAll('[data-leg]'),field=>[field.dataset.leg,field.value.trim()]));
+    const currency = values.currency;
+    const rateBrl = currency === 'BRL' ? 10000 : values.rate_brl ? parseRate(values.rate_brl) : null;
+    return {
+      ...values,
+      stake:values.stake ? parseMoney(values.stake) : null,
+      net_profit:values.net_profit ? parseMoney(values.net_profit) : null,
+      rate_brl:rateBrl
+    };
+  });
+}
+function updateSurebetPreview() {
+  const output = byId('surebet-calc');
+  try {
+    const legs = readSurebetFormLegs();
+    if (legs.length < 2) {
+      output.textContent = 'Inclua pelo menos duas apostas para calcular.';
+      return;
+    }
+    if (legs.some(leg=>leg.status !== 'confirmed')) {
+      output.textContent = 'A projeção aparece depois que todas as apostas forem confirmadas.';
+      return;
+    }
+    if (legs.some(leg=>!leg.house || !leg.market || !leg.selection || !leg.stake || leg.rate_brl == null ||
+        (leg.result==='pending' && !leg.odds) ||
+        (leg.result==='won' && !leg.odds && leg.net_profit==null))) {
+      output.textContent = 'Preencha casa, mercado, seleção, odd, stake e conversão de todas as apostas.';
+      return;
+    }
+    const outcomes = new Map();
+    let stakeTotal = 0;
+    for (const leg of legs) {
+      const odds = Number(leg.odds.replace(',', '.'));
+      if (leg.odds && (!Number.isFinite(odds) || odds < 1)) {
+        output.textContent = 'Informe odds decimais válidas para todas as apostas.';
+        return;
+      }
+      const stakeBrl = Math.round(leg.stake * leg.rate_brl / 10000);
+      const payoutBrl = leg.odds ? Math.round(leg.stake * odds * leg.rate_brl / 10000) : 0;
+      const outcome = leg.selection.trim().replace(/\s+/g,' ').toLocaleLowerCase('pt-BR');
+      stakeTotal += stakeBrl;
+      outcomes.set(outcome,(outcomes.get(outcome) ?? 0)+payoutBrl);
+    }
+    if (legs.every(leg=>leg.result !== 'pending')) {
+      const realized = legs.reduce((total,leg)=>{
+        const odds = Number(leg.odds.replace(',', '.'));
+        const stakeProfit = leg.result === 'won' ? (leg.net_profit ?? leg.stake*(odds-1)) :
+          leg.result === 'lost' ? -leg.stake : 0;
+        return total+Math.round(stakeProfit*leg.rate_brl/10000);
+      },0);
+      output.replaceChildren(
+        node('span','Stake total: '+money(stakeTotal)),
+        node('strong',(realized>=0?'Lucro realizado: ':'Prejuízo realizado: ')+money(realized))
+      );
+      return;
+    }
+    if (new Set(legs.map(leg=>leg.market.trim().replace(/\s+/g,' ').toLocaleLowerCase('pt-BR'))).size !== 1) {
+      output.textContent = 'Use o mesmo mercado em todas as apostas; se as regras diferirem, o cálculo não é comparável.';
+      return;
+    }
+    if (outcomes.size < 2) {
+      output.textContent = 'Use seleções distintas para cada resultado coberto.';
+      return;
+    }
+    const minimumReturn = Math.min(...outcomes.values());
+    const projectedProfit = minimumReturn-stakeTotal;
+    output.replaceChildren(
+      node('span','Stake total: '+money(stakeTotal)+' · retorno mínimo estimado: '+money(minimumReturn)),
+      node('strong',(projectedProfit>=0?'Lucro projetado: ':'Prejuízo projetado: ')+money(projectedProfit))
+    );
+  } catch(error) {
+    output.textContent = error.message;
+  }
+}
+function openSurebetDialog(row = null) {
+  surebetCreateForm.reset();
+  byId('surebet-create-error').hidden=true;
+  byId('surebet-create-error').textContent='';
+  surebetEditId = row?.id ?? crypto.randomUUID();
+  surebetCreateForm.elements.description.value = row?.description ?? '';
+  surebetCreateForm.elements.day.value = row?.day ?? dateNow();
+  const metadata = row ? surebetMetadata(row) ?? {} : {};
+  surebetCreateForm.elements.source_url.value = metadata.source_url ?? 'https://pt.surebet.com/surebets';
+  surebetFormLegs.replaceChildren();
+  const legs = row?.legs ? JSON.parse(row.legs) : [];
+  if (legs.length) legs.forEach(addSurebetFormLeg);
+  else { addSurebetFormLeg(); addSurebetFormLeg(); }
+  surebetCreateDialog.showModal();
+  updateSurebetPreview();
+}
+byId('surebet-create-cancel').addEventListener('click',()=>surebetCreateDialog.close());
+byId('surebet-add-leg').addEventListener('click',()=>addSurebetFormLeg());
+surebetCreateForm.addEventListener('submit',async event=>{
+  event.preventDefault();
+  if (surebetCreateSubmit.disabled) return;
+  surebetCreateSubmit.disabled=true;
+  byId('surebet-create-error').hidden=true;
+  try {
+    const legs = readSurebetFormLegs();
+    const confirmed = legs.filter(leg=>leg.status === 'confirmed');
+    if (confirmed.some(leg=>leg.currency === 'USDT')) await ensureMarketData();
+    if (confirmed.some(leg=>['USD','EUR'].includes(leg.currency))) await ensureFxData();
+    if (confirmed.some(leg=>leg.currency !== 'BRL')) {
+      for (const row of surebetFormLegs.children) {
+        if (row.querySelector('[data-leg="status"]').value === 'confirmed' &&
+            row.querySelector('[data-leg="currency"]').value !== 'BRL') setSurebetLegRate(row);
+      }
+    }
+    const normalizedLegs = readSurebetFormLegs();
+    const day = surebetCreateForm.elements.day.value;
+    const bookmakers = [...new Set(normalizedLegs.map(leg=>leg.house.trim()).filter(Boolean))].join(' / ').slice(0,240);
+    await request({
+      action:'movement',
+      id:surebetEditId,
+      day,
+      kind:'entry',
+      description:surebetCreateForm.elements.description.value,
+      status:'pending',
+      legs:normalizedLegs,
+      surebet:{
+        workflow:'surebet-v1',
+        source_url:surebetCreateForm.elements.source_url.value.trim(),
+        source:'',
+        bookmakers,
+        percent:null
+      },
+      settled_day:dateNow()
+    });
+    const resultsComplete=normalizedLegs.every(leg=>leg.status==='confirmed' && leg.result!=='pending');
+    monthInput.value=resultsComplete?dateNow().slice(0,7):day.slice(0,7);
+    await refresh();
+    surebetCreateDialog.close();
+  } catch(error) {
+    byId('surebet-create-error').textContent=error.message;
+    byId('surebet-create-error').hidden=false;
+  } finally { surebetCreateSubmit.disabled=false; }
+});
+
+function parseSureBetPercent(value) {
+  const input = value.trim().replace(/%$/, '').trim().replace('−','-');
+  if (!input) return null;
+  if (!/^[+-]?\d{1,5}(?:[,.]\d{1,4})?$/.test(input)) throw new Error('Informe uma porcentagem válida.');
+  return Number(input.replace(',', '.'));
+}
+function sureBetNumber(value) {
+  const cleaned = value.replace(/[\s\u00a0\u202f]/g,'').replace(/^\+/,'').replace('−','-');
+  const normalized = cleaned.includes('.') && cleaned.includes(',') && cleaned.lastIndexOf('.') > cleaned.lastIndexOf(',')
+    ? cleaned.replaceAll(',', '') : cleaned;
+  return parseMoney(normalized);
+}
+function extractClipboardTable(text) {
+  const rows = text.split(/\r?\n/).filter(line=>line.trim()).map(line=>line.split('\t').map(cell=>cell.trim()));
+  if (rows[0]?.length !== 3) return null;
+  const outcomes = rows.slice(1).filter(row=>row[0] && row.length >= 9 && /^[A-Z]{3}$/i.test(row[7]));
+  const total = rows.find(row=>row.length >= 8 && row.slice(0,5).every(cell=>!cell) && /^[A-Z]{3}$/i.test(row[7]));
+  if (!outcomes.length || !total) return null;
+  const [, game, tournament] = rows[0];
+  const result = {
+    description:[game,tournament].filter(Boolean).join(' · '),
+    bookmakers:[...new Set(outcomes.map(row=>row[0]))].join(' / '),
+    percent:parseSureBetPercent(outcomes[0][9] ?? ''),
+    stake: { currency:total[7].toUpperCase(), cents:sureBetNumber(total[5]) },
+    outcomes: outcomes.map(row=>({currency:row[7].toUpperCase(),cents:sureBetNumber(row[8])})),
+    legs: outcomes.filter(row=>['EUR','USD','BRL'].includes(row[7].toUpperCase())).map(row=>({
+      house:row[0].slice(0,100),market:row[1].slice(0,120),odds:/^\d{1,5}(?:[.,]\d{1,6})?$/.test(row[2])?row[2]:'',
+      currency:row[7].toUpperCase(),stake:sureBetNumber(row[5]) || null
+    }))
+  };
+  return result;
+}
+function extractSureBet(text) {
+  const table = extractClipboardTable(text);
+  if (table) return table;
+  const candidate = text.match(/https:\/\/[^\s<>\[\]]+/i)?.[0];
+  const imported = {};
+  if (candidate) {
+    const url = new URL(candidate.replaceAll('\\&', '&').replace(/[),.;]+$/, ''));
+    if (!/^(?:[a-z0-9-]+\.)?surebet\.com$/i.test(url.hostname) ||
+        !url.pathname.startsWith('/calculator/surebet/')) {
+      throw new Error('Cole um link da calculadora SureBet.');
+    }
+    const teams = url.searchParams.get('teams')?.split(';').filter(Boolean).join(' × ');
+    const tournament = url.searchParams.get('tournament');
+    const outcomes = (url.searchParams.get('odds') ?? '').split(';').flatMap(item => {
+      const [first, second, odds, house, market] = item.split(':');
+      return /^\d+$/.test(first) && /^\d+$/.test(second) && /^\d+(?:[.,]\d+)?$/.test(odds) && house
+        ? [[house, market, odds].filter(Boolean).join(' ')] : [];
+    });
+    imported.description = [teams,tournament].filter(Boolean).join(' · ');
+    imported.bookmakers = [...new Set((url.searchParams.get('odds') ?? '').split(';').map(item=>item.split(':')[3]).filter(Boolean))].join(' / ');
+    if (!imported.description) imported.description = outcomes.join(' / ');
+  }
+  const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  for (const [index,line] of lines.entries()) {
+    const [label,...parts] = line.split(/[:\t]/);
+    const key = label.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+    const value = parts.length ? parts.join(':').trim() : (lines[index+1] ?? '');
+    if (!imported.description && /^(?:evento|partida|jogo|event|match|equipes|teams)$/.test(key)) {
+      imported.description = value;
+    }
+    if (/^(?:casa(?:s)?(?: de apostas)?|bookmakers?)$/.test(key)) imported.bookmakers = value;
+    if (/^(?:arbitragem|rentabilidade|roi|percentual)/.test(key) && value) {
+      try { imported.percent = parseSureBetPercent(value); } catch {}
+    }
+    const moneyField = /^(?:valor total(?: aplicado)?|total(?: stake)?|aposta total|valor aplicado|investimento)\b/.test(key)
+      ? ['amount', /R\s*\$|\bBRL\b/i]
+      : /^(?:lucro|profit|prejuizo|resultado)\b/.test(key) ? ['profit', /€|\bEUR\b/i] : null;
+    if (!moneyField) continue;
+    const [field,currency] = moneyField;
+    if (!currency.test(key + ' ' + value) || /%/.test(value)) continue;
+    const number = value.replace(currency,'').trim().replace(/^\+\s*/,'').replaceAll('−','-');
+    try {
+      const cents = parseMoney(number);
+      if (field === 'amount' && cents <= 0) continue;
+      imported[field] = field === 'profit' && key.startsWith('prejuizo') ? -Math.abs(cents) : cents;
+    } catch { /* Deixe valores ambíguos para conferência manual. */ }
+  }
+  if (!Object.keys(imported).some(key => imported[key] !== '' && imported[key] !== undefined)) {
+    throw new Error('Não encontrei dados para preencher. Cole o link completo ou o texto com os valores e suas moedas.');
+  }
+  return imported;
+}
+function applyImportedAmounts() {
+  const imported = modal?.imported;
+  if (!imported) return;
+  let rate;
+  try { rate = parseRate(fields.rate.value) / 10000; } catch {}
+  const convert = (item,target) => {
+    if (item.currency === target) return item.cents;
+    if (!rate) return undefined;
+    if (item.currency === 'EUR' && target === 'BRL') return Math.round(item.cents * rate);
+    if (item.currency === 'BRL' && target === 'EUR') return Math.round(item.cents / rate);
+    return undefined;
+  };
+  const amount = imported.amount ?? (imported.stake ? convert(imported.stake,'BRL') : undefined);
+  const profits = imported.outcomes?.map(item=>convert(item,'EUR'));
+  const estimated = profits?.length && profits.every(Number.isFinite) ? Math.min(...profits) : undefined;
+  const profit = imported.profit ?? estimated;
+  if (amount > 0 && (!fields.amount.value || fields.amount.value === imported.filledAmount)) {
+    fields.amount.value = imported.filledAmount = decimal(amount);
+  }
+  if (profit !== undefined && (!fields.projected.value || fields.projected.value === imported.filledProfit)) {
+    fields.projected.value = imported.filledProfit = decimal(profit);
+  }
+  const missing = [];
+  if (!fields.amount.value) missing.push('valor aplicado em reais');
+  if (fields.entryStatus.value === 'settled' && !fields.profit.value) missing.push('lucro realizado em euros');
+  byId('surebet-status').textContent = missing.length
+    ? 'Complete ' + missing.join(' e ') + ' antes de salvar.'
+    : estimated === undefined ? 'Confira os dados e a cotação antes de salvar.'
+    : 'A projeção usa o menor resultado copiado. Ao concluir a entrada, informe o lucro realizado.';
+}
+function applySureBet(source, imported = extractSureBet(source)) {
+  modal.imported = {...imported, source};
+  fields.entryStatus.value = 'pending';
+  syncEntryStatus();
+  if (imported.legs?.length) {
+    legList.replaceChildren();
+    for (const leg of imported.legs) addLeg(leg);
+  }
+  byId('surebet-fields').hidden = false;
+  byId('surebet-import').open = true;
+  byId('surebet-status').className = '';
+  fields.bookmakers.value = (imported.bookmakers ?? '').slice(0,240);
+  fields.percent.value = imported.percent?.toLocaleString('pt-BR',{maximumFractionDigits:4}) ?? '';
+  if (imported.description) fields.description.value = imported.description.slice(0,fields.description.maxLength);
+  applyImportedAmounts();
+}
+byId('surebet-fill').addEventListener('click',()=>{
+  try { applySureBet(byId('surebet-text').value.trim()); }
+  catch (error) {
+    const status = byId('surebet-status');
+    status.textContent = error.message;
+    status.className = 'error';
+  }
+});
+fields.rate.addEventListener('input',applyImportedAmounts);
+fields.day.addEventListener('change',applyImportedAmounts);
+byId('surebet-page-form').addEventListener('submit',event=>{
+  event.preventDefault();
+  if (busy) return;
+  const source = byId('surebet-page-text').value.trim();
+  const error = byId('surebet-page-error');
+  error.hidden = true;
+  try {
+    const imported = extractSureBet(source);
+    openModal('entry');
+    byId('surebet-text').value = source;
+    applySureBet(source, imported);
+  } catch (failure) {
+    error.textContent = failure.message;
+    error.hidden = false;
+  }
+});
+
+const fxForm = byId('fx-form');
+const fxFields = fxForm.elements;
+const fxResult = byId('fx-result');
+const fxNote = byId('fx-note');
+const fxSubmit = fxForm.querySelector('[type=submit]');
+let fxData;
+async function ensureFxData() {
+  if (!fxData || Date.now()-fxData.fetchedAt>3600000) {
+    fxData = {...await request(null,'/api/exchange-rates'),fetchedAt:Date.now()};
+  }
+  return fxData;
+}
+async function ensureMarketData() {
+  const updatedAt = marketData?.fetched_at ? Date.parse(marketData.fetched_at) : 0;
+  if (!marketData || !Number.isFinite(updatedAt) || Date.now()-updatedAt>60000) {
+    marketData = await request(null,'/api/market-quotes');
+    renderMarketData(marketData);
+  }
+}
+function clearConversion() {
+  fxResult.textContent = '';
+  fxNote.textContent = 'Cotação de referência do Banco Central Europeu, via Frankfurter.';
+}
+fxForm.addEventListener('input',clearConversion);
+byId('fx-swap').addEventListener('click',()=>{
+  [fxFields.from.value,fxFields.to.value] = [fxFields.to.value,fxFields.from.value];
+  clearConversion();
+  if (fxFields.value.value) fxForm.requestSubmit();
+});
+fxForm.addEventListener('submit',async event=>{
+  event.preventDefault();
+  if (fxSubmit.disabled) return;
+  clearConversion();
+  fxSubmit.disabled = true;
+  try {
+    const cents = parseMoney(fxFields.value.value);
+    const from = fxFields.from.value;
+    const to = fxFields.to.value;
+    const raw = fxFields.value.value;
+    let rate = 1;
+    if (from !== to) {
+      if (!fxData || Date.now() - fxData.fetchedAt > 3600000) {
+        fxNote.textContent = 'Consultando cotação…';
+        await ensureFxData();
+      }
+      rate = fxData.rates[to] / fxData.rates[from];
+    }
+    if (from !== fxFields.from.value || to !== fxFields.to.value || raw !== fxFields.value.value) return;
+    fxResult.textContent = money(Math.round(Math.abs(cents) * rate) * Math.sign(cents),to);
+    fxNote.textContent = from === to ? 'Mesma moeda.' : '1 ' + from + ' = ' +
+      rate.toLocaleString('pt-BR',{maximumFractionDigits:6}) + ' ' + to + ' · ' +
+      fxData.date.split('-').reverse().join('/') + ' · BCE via Frankfurter';
+  } catch (error) {
+    fxNote.textContent = error.message;
+  } finally { fxSubmit.disabled = false; }
+});
+
+const houseDialog = byId('house-dialog');
+const houseForm = byId('house-form');
+const houseError = byId('house-error');
+const houseSubmit = houseForm.querySelector('[type=submit]');
+let houseId;
+
+function renderHouses() {
+  const host = byId('house-table');
+  byId('add-house').hidden = !ledger.owner;
+  if (!ledger.houses.length) {
+    host.replaceChildren(node('p','Nenhuma casa cadastrada.','empty'));
+    return;
+  }
+  const table = document.createElement('table');
+  const head = table.createTHead().insertRow();
+  const columns = ['Casa','Conta MetaMask','Endereço público'];
+  if (ledger.owner) columns.push('Ações');
+  for (const label of columns) {
+    const th = node('th',label);
+    th.scope = 'col';
+    head.append(th);
+  }
+  const body = table.createTBody();
+  for (const house of ledger.houses) {
+    const row = body.insertRow();
+    row.insertCell().textContent = house.name;
+    row.insertCell().textContent = house.account;
+    row.insertCell().append(node('span',house.address || '–','wallet-address'));
+    if (ledger.owner) {
+      const actions = row.insertCell();
+      const edit = node('button','Editar','quiet');
+      edit.addEventListener('click',()=>openHouse(house));
+      const remove = node('button','Excluir','quiet');
+      remove.addEventListener('click',async()=>{
+        if (remove.disabled || !confirm('Excluir este vínculo com a casa '+house.name+'?')) return;
+        remove.disabled = true;
+        try { await request({action:'delete-house',id:house.id}); await refresh(); }
+        catch (error) { report(error); remove.disabled = false; }
+      });
+      actions.append(edit,remove);
+    }
+  }
+  enableMobileCards(table);
+  host.replaceChildren(table);
+}
+function openHouse(house) {
+  houseId = house?.id ?? crypto.randomUUID();
+  byId('house-title').textContent = house ? 'Editar casa' : 'Adicionar casa';
+  houseForm.elements.houseName.value = house?.name ?? '';
+  houseForm.elements.accountName.value = house?.account ?? '';
+  houseForm.elements.walletAddress.value = house?.address ?? '';
+  houseError.hidden = true;
+  houseDialog.showModal();
+}
+byId('add-house').addEventListener('click',()=>openHouse());
+byId('house-cancel').addEventListener('click',()=>{ if (!houseSubmit.disabled) houseDialog.close(); });
+houseDialog.addEventListener('cancel',event=>{ if (houseSubmit.disabled) event.preventDefault(); });
+houseForm.addEventListener('submit',async event=>{
+  event.preventDefault();
+  if (houseSubmit.disabled) return;
+  houseSubmit.disabled = true;
+  houseError.hidden = true;
+  try {
+    await request({action:'house',id:houseId,name:houseForm.elements.houseName.value,
+      account:houseForm.elements.accountName.value,address:houseForm.elements.walletAddress.value});
+    await refresh();
+    houseDialog.close();
+  } catch (error) {
+    houseError.textContent = error.message;
+    houseError.hidden = false;
+  } finally { houseSubmit.disabled = false; }
+});
+const authForm = byId('auth-form');
+const authError = byId('auth-error');
+const authSubmit = byId('auth-submit');
+let authMode = 'login';
+let authState;
+
+function showAuth(mode) {
+  authMode = mode;
+  const login = mode === 'login';
+  const claim = mode === 'claim';
+  byId('auth-title').textContent = claim ? 'Vincular painel anterior' : login ? 'Entrar no Bancadash' : 'Criar conta';
+  authSubmit.textContent = claim ? 'Criar login e vincular' : login ? 'Entrar' : 'Criar conta';
+  byId('auth-toggle').textContent = login ? 'Criar conta' : 'Voltar para o login';
+  byId('claim-link').hidden = !login || !authState.claimOpen || authState.canClaim;
+  byId('claim-button').hidden = !login || !authState.canClaim;
+  byId('claim-note').hidden = !claim;
+  byId('username-hint').hidden = byId('password-hint').hidden = login;
+  authForm.elements.password.autocomplete = login ? 'current-password' : 'new-password';
+  authForm.elements.password.minLength = login ? 1 : 10;
+  authForm.elements.password.value = '';
+  authError.hidden = true;
+  byId('auth-status').hidden = true;
+  byId('auth-controls').hidden = authForm.hidden = false;
+}
+
+async function showDashboard() {
+  await refresh();
+  byId('login-panel').hidden = true;
+  byId('dashboard').hidden = byId('navigation').hidden = byId('role').hidden = byId('sign-out').hidden = false;
+  startMarketUpdates();
+}
+byId('auth-toggle').addEventListener('click',()=>showAuth(authMode === 'login' ? 'register' : 'login'));
+byId('claim-button').addEventListener('click',()=>showAuth('claim'));
+authForm.addEventListener('submit',async event=>{
+  event.preventDefault();
+  if (authSubmit.disabled) return;
+  authSubmit.disabled = true;
+  authError.hidden = true;
+  try {
+    await request({ username:authForm.elements.username.value, password:authForm.elements.password.value }, '/api/auth/'+authMode);
+    authForm.reset();
+    await showDashboard();
+  } catch (error) {
+    authError.textContent = error.message;
+    authError.hidden = false;
+  } finally { authSubmit.disabled = false; }
+});
+byId('sign-out').addEventListener('click',async event=>{
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    await request({},'/api/auth/logout');
+    location.reload();
+  } catch (error) {
+    report(error);
+    button.disabled = false;
+  }
+});
+async function boot() {
+  try {
+    authState = await request(null,'/api/auth');
+    if (authState.username) await showDashboard();
+    else showAuth(authState.canClaim ? 'claim' : 'login');
+  } catch (error) {
+    byId('auth-status').textContent = 'Não foi possível abrir o painel. Recarregue a página para tentar novamente.';
+  }
+}
+boot();
+</script>
+</body>
+</html>
