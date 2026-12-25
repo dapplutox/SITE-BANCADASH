@@ -714,12 +714,18 @@ dialog { border-radius: 16px; }
   .surebet-card-actions { width: 100%; }
   .surebet-card-actions button, .surebet-card-actions a { flex: 1 1 auto; text-align: center; }
 }
+/* Bancadash refreshed workspace */
+:root{--page:#f4f7f8;--surface:#fff;--subtle:#edf3f4;--active:#e5f4f2;--accent:#0f8b83;--primary-border:#0f8b83;--primary-hover:#0b766f;--secondary-hover:#9bbfbb;--error:#b4233c;--backdrop:#071d2b88;--profit-ink:#087b5a;--profit-fill:#e6f6ef;--profit-border:#bce6d3;--loss-ink:#b4233c;--loss-fill:#fff0f1;--loss-border:#f2c9cf;--neutral-ink:#36505b;--neutral-fill:#edf3f4;--neutral-border:#d6e2e5;--ink:#142b36;--muted:#617780;--line:#dce6e9;--butter:#e5f4f2;--brown:#087e78;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+:root[data-theme="dark"]{--page:#0d1720;--surface:#14232d;--subtle:#1c303b;--active:#173c3b;--ink:#e8f1f3;--muted:#a6bbc1;--line:#29404a;--butter:#163b39;--brown:#6ed4c5;--accent:#54c7b7;--primary-border:#287f78;--primary-hover:#1d5752;--secondary-hover:#426c70;--error:#ff9aa8;--backdrop:#02090dbb;--profit-ink:#8ce1b7;--profit-fill:#17382d;--profit-border:#285b45;--loss-ink:#ffabb5;--loss-fill:#3b2028;--loss-border:#693641;--neutral-ink:#d6e6e8;--neutral-fill:#20343e;--neutral-border:#3b535d}
+body{background:var(--page);color:var(--ink)}header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}.bar,main{max-width:1320px}.bar{min-height:76px;gap:26px}.brand{display:flex;align-items:center;gap:11px;letter-spacing:-.04em}.brand-mark{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:linear-gradient(145deg,#0f9b8e,#075b61);color:#fff;font-size:1.25rem;box-shadow:0 7px 18px #087e782c}.brand-copy{display:grid;gap:2px}.brand-copy strong{font-size:1.15rem}.brand-copy small{color:var(--muted);font-size:.66rem;letter-spacing:.12em}.sidebar-note{display:grid;gap:2px;margin-left:auto;color:var(--muted);font-size:.75rem}.sidebar-note strong{color:var(--profit-ink);font-size:.8rem}nav{gap:5px}.nav{padding:10px 13px;border-radius:10px;border:0}.nav[aria-current=page]{color:var(--accent);background:var(--active);border:0}.nav-more>summary{padding:10px 13px;border-radius:10px;cursor:pointer;color:var(--muted)}.nav-more[open]{position:relative}.nav-more[open] .nav{display:block;width:100%;text-align:left}main{padding-block:34px 70px}#dashboard>.intro{margin-bottom:22px}h1{font-size:clamp(1.8rem,3vw,2.45rem);letter-spacing:-.055em}h2{letter-spacing:-.025em}button.primary,.secondary,input,select{border-radius:10px}button.primary{background:var(--accent);border-color:var(--accent);color:white;box-shadow:0 5px 12px #0f8b8320}button.primary:hover{background:var(--primary-hover)}.secondary{background:var(--surface)}#content{display:grid;gap:20px}.profit-strip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;border:0}.metric{min-width:0;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:0 5px 18px #102a3510}.metric:first-child{padding-left:20px;border-left:1px solid var(--line)}.metric span{font-size:.82rem}.metric strong{font-size:clamp(1.35rem,2.6vw,1.9rem);margin-block:8px 5px}.metric:first-child strong{color:var(--profit-ink)}.metric-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.profit-tile{border-color:var(--profit-border);background:linear-gradient(145deg,var(--surface),var(--profit-fill))}.profit-tile .metric-head h2{font-size:.92rem;color:var(--muted)}.profit-footer{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:10px}.profit-footer label{display:block;color:var(--muted)}.profit-footer input{max-width:160px}.insight-metrics{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;border:0;padding:0}.insight-metrics .metric{border-left:4px solid var(--accent);max-width:680px}.insight-metrics .metric strong{color:var(--accent)}.period-choice{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.78rem}.period-choice select{min-width:112px;padding:7px 10px;border:1px solid var(--line);color:var(--ink)}.cash-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;border:0;padding:0}.cash-metrics .metric{padding:17px 20px}.grid{display:block;border:0}#overview>.panel{padding:22px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}.panel{padding-block:20px}#goal-panel{border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--surface)}#houses,#surebet-panel,#converter{border-top:1px solid var(--line)}.section-head{align-items:center}.surebet-summary-card,.surebet-card,.market-card,.wallet-card{border-radius:16px}.surebet-card{border:1px solid var(--line);box-shadow:0 5px 18px #102a350d}table{border-spacing:0}th{background:var(--subtle)}td,th{padding:12px 13px}dialog{border-radius:18px;box-shadow:0 24px 80px #071d2b33}input,select{background:var(--surface)}
+@media(max-width:780px){.profit-strip,.insight-metrics,.cash-metrics{grid-template-columns:1fr 1fr}.metric,.metric:first-child{padding:15px}}
+@media(max-width:560px){header{position:static}.bar{min-height:0}.profit-strip,.insight-metrics,.cash-metrics{grid-template-columns:1fr}.sidebar-note{display:none}.metric,.metric:first-child{padding:15px}}
 </style>
 </head>
 <body>
 <header><div class="bar">
 <div class="brand"><span class="brand-mark" aria-hidden="true">B</span><span class="brand-copy"><strong>Bancadash</strong><small>ARBITRAGEM ESPORTIVA</small></span></div>
-<nav id="navigation" aria-label="Seções" hidden><button class="nav" data-page="surebets" aria-current="page">Arbitragem</button><button class="nav" data-page="overview">Visão geral</button><details class="nav-more"><summary>Mais</summary><button class="nav" data-page="entries">Entradas</button><button class="nav" data-page="cash">Caixa</button><button class="nav" data-page="houses">Casas</button><button class="nav" data-page="import">Importar SureBet</button><button class="nav" data-page="converter">Conversor</button></details></nav>
+<nav id="navigation" aria-label="Seções" hidden><button class="nav" data-page="surebets" aria-current="page">Arbitragem</button><button class="nav" data-page="overview">Visão geral</button><details class="nav-more"><summary>Mais</summary><button class="nav" data-page="entries">Entradas</button><button class="nav" data-page="houses">Casas</button><button class="nav" data-page="import">Importar SureBet</button><button class="nav" data-page="converter">Conversor</button></details></nav>
 <div class="sidebar-note"><strong>Dados locais</strong><span>Seu painel e registros ficam neste computador.</span></div>
 <div class="account">
 <button type="button" id="theme-toggle" class="quiet" aria-pressed="false" aria-label="Modo escuro"><span id="theme-icon" aria-hidden="true">☾</span> Tema</button>
@@ -760,13 +766,23 @@ dialog { border-radius: 16px; }
 <strong id="profit"></strong><span id="entry-count"></span>
 </div>
 </section>
+<section class="metrics insight-metrics" aria-label="Projeção e retorno">
+<article class="metric projection-card">
+<div class="metric-head"><span id="projection-period-label">Lucro projetado do dia</span>
+<label class="period-choice" for="roi-period">Visualizar
+<select id="roi-period"><option value="day">Diário</option><option value="month">Mensal</option></select>
+</label></div>
+<strong id="projected-selected">R$ 0,00</strong>
+<span id="roi-selected">ROI diário: —</span>
+<p id="projection-period-hint">Considera o dia selecionado acima.</p>
+</article>
+</section>
 <div class="metrics cash-metrics">
 <div class="metric"><div class="metric-head"><span>Saldo final do mês</span></div><strong id="balance"></strong><span id="delta"></span></div>
 <div class="metric"><div class="metric-head"><span>Abertura do mês</span></div><strong id="opening"></strong><span id="opening-source"></span></div>
 <div class="metric"><div class="metric-head"><span>Custos do mês</span></div><strong id="costs"></strong><span id="cost-count"></span></div>
 </div>
 <div class="grid" id="overview">
-<section class="panel"><div class="chart-head metric-head"><h2>Evolução do caixa</h2></div><div class="chart" id="chart"></div><p id="chart-hidden" hidden>Gráfico oculto.</p></section>
 <section class="panel"><h2>Resumo da banca</h2>
 <dl class="summary"><div><dt>Banca inicial da operação</dt><dd id="initial"></dd></div><div><dt>Valor total das entradas (R$)</dt><dd id="stakes"></dd></div><div><dt>Aportes</dt><dd id="deposits"></dd></div><div><dt>Retiradas</dt><dd id="withdrawals"></dd></div><div><dt>Lucro após custos</dt><dd id="net"></dd></div><div><dt>Lucro projetado das pendentes</dt><dd id="projected-total"></dd></div></dl>
 </section>
@@ -801,7 +817,7 @@ dialog { border-radius: 16px; }
 
 <button class="secondary" data-modal="initial" hidden>Banca inicial</button>
 <button class="secondary" data-modal="opening" hidden>Abertura do mês</button>
-<button class="secondary" data-modal="cash" hidden>+ Movimento de caixa</button>
+<button class="secondary" data-modal="cash" hidden>+ Registrar custo</button>
 <button class="secondary" data-modal="rate" hidden>Cotação do dia</button>
 <button class="primary" id="quick-add-prints" hidden>+ Adicionar prints</button>
 </div></div>
@@ -923,7 +939,7 @@ dialog { border-radius: 16px; }
 <h2 id="settle-title">Concluir entrada</h2>
 <form id="settle-form">
 <label>Data da liquidação<input name="settled_day" type="date" required></label>
-<label><span id="settle-profit-label"></span><input name="profit" inputmode="decimal" required autofocus placeholder="0,00"></label>
+<p>Ao concluir, o sistema registra automaticamente o lucro projetado desta entrada. Não será necessário digitar ou confirmar o valor.</p>
 <p id="settle-error" class="error" role="alert" hidden></p>
 <div class="form-actions"><button class="secondary" type="button" id="settle-cancel">Cancelar</button><button class="primary" type="submit">Salvar</button></div>
 </form>
@@ -1249,7 +1265,7 @@ try {
 const dashboardAmounts = [
   ['day-profit','lucro do dia'],['profit','lucro do mês'],['balance','saldo final do mês'],['opening','abertura do mês'],
   ['costs','custos do mês'],['initial','banca inicial'],['stakes','valor total das entradas'],['deposits','aportes'],
-  ['withdrawals','retiradas'],['net','lucro após custos'],['projected-total','lucro projetado'],['chart','evolução do caixa']
+  ['withdrawals','retiradas'],['net','lucro após custos'],['projected-total','lucro projetado']
 ];
 const eyeIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/><path class="eye-slash" d="M3 3 21 21"/></svg>';
 const amounts = new Map();
@@ -1281,17 +1297,14 @@ function displayAmount(id) {
   button.setAttribute('aria-pressed',String(hidden));
   button.setAttribute('aria-label',(hidden?'Mostrar ':'Ocultar ')+label);
   button.title = button.getAttribute('aria-label');
-  if (id === 'chart') {
-    value.hidden = hidden;
-    byId('chart-hidden').hidden = !hidden;
-  } else {
-    value.textContent = hidden ? '••••' : text;
-    if (id === 'balance') byId('delta').hidden = hidden;
-  }
+  value.textContent = hidden ? '••••' : text;
+  if (id === 'balance') byId('delta').hidden = hidden;
 }
 for (const id of amounts.keys()) displayAmount(id);
 
 const profitDayInput = byId('profit-day');
+const roiPeriodSelect = byId('roi-period');
+roiPeriodSelect.addEventListener('change',()=>render());
 profitDayInput.addEventListener('change',()=>render());
 function selectedProfitDay(month,rows,today = dateNow()) {
   const start = month+'-01';
@@ -1329,7 +1342,8 @@ function calculate(month) {
   const costs = total('cost'), deposits = total('deposit'), withdrawals = total('withdrawal');
   const pending = entries.filter(row=>!isSettled(row));
   const projected = pending.reduce((sum,row)=>sum+toReais(row,row.projected ?? 0),0);
-  return {opening, rows, movements, profit, adjustment, costs, deposits, withdrawals, projected, pending:pending.length,
+  const pendingStakes = pending.reduce((sum,row)=>sum+toReais(row,row.amount),0);
+  return {opening, rows, movements, profit, adjustment, costs, deposits, withdrawals, projected, pendingStakes, pending:pending.length,
     settled:entries.length-pending.length, settledInMonth:settledInMonth.length,
     stakes:entries.reduce((sum,row)=>sum+(amountCurrency(row) === 'EUR' ? toReais(row,row.amount) : row.amount),0),
     balance:opening + profit - costs + deposits - withdrawals};
@@ -1377,6 +1391,23 @@ function render() {
   const day = selectedProfitDay(month,rows);
   profitDayInput.value = day;
   const daily = calculateDailyProfit(ledger.movements,day);
+  const pendingDay = ledger.movements.filter(row=>row.kind==='entry' && !isSettled(row) && row.day===day);
+  const projectedDayGross = pendingDay.reduce((sum,row)=>sum+toReais(row,row.projected ?? 0),0);
+  const pendingDayStake = pendingDay.reduce((sum,row)=>sum+toReais(row,row.amount),0);
+  const dailyCosts = ledger.movements.filter(row=>row.kind==='cost' && row.day===day).reduce((sum,row)=>sum+row.amount,0);
+  const projectedDay = daily.profit+projectedDayGross-dailyCosts;
+  const projectedMonth = totals.profit+totals.projected-totals.costs;
+  const dailyStake = ledger.movements.filter(row=>row.kind==='entry' && cashDay(row)===day).reduce((sum,row)=>sum+toReais(row,row.amount),0);
+  const roi = (value,stake) => stake>0 ? (value/stake*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%' : '—';
+  const roiPeriod = roiPeriodSelect.value;
+  const selectedProjection = roiPeriod==='month' ? projectedMonth : projectedDay;
+  const selectedRoi = roiPeriod==='month' ? roi(projectedMonth,totals.stakes) : roi(projectedDay,dailyStake);
+  byId('projection-period-label').textContent='Lucro projetado '+(roiPeriod==='month'?'do mês':'do dia');
+  byId('projected-selected').textContent=money(selectedProjection);
+  byId('roi-selected').textContent='ROI '+(roiPeriod==='month'?'mensal':'diário')+': '+selectedRoi;
+  byId('projection-period-hint').textContent=roiPeriod==='month'
+    ? 'Considera o mês selecionado e desconta os custos registrados.'
+    : 'Considera o dia selecionado acima e desconta os custos do dia.';
   renderGoal(totals, month);
   const titles = {overview:'Visão geral',entries:'Entradas',cash:'Controle de caixa'};
   const copy = {title:titles[page],
@@ -1407,13 +1438,14 @@ function render() {
   byId('entry-filters').hidden=page!=='entries';
   for (const control of document.querySelectorAll('[data-modal]')) {
     const mode = control.dataset.modal;
-    control.hidden = !ledger.owner || (mode==='goal' && page!=='overview') || (page==='entries' && !['entry','rate'].includes(mode)) || (page==='cash' && ['entry','rate'].includes(mode));
+    control.hidden = !ledger.owner || (mode==='goal' && page!=='overview') ||
+      (mode==='cash' && !['overview','entries','surebets'].includes(page)) ||
+      (page==='entries' && !['entry','rate','cash'].includes(mode)) || (page==='cash' && ['entry','rate'].includes(mode));
   }
   const visible = page === 'entries' ? filterEntries(rows) : rows;
   byId('ledger-info').textContent = visible.length + (visible.length===1?' registro':' registros');
   renderDaily(visible);
   renderTable(visible);
-  renderChart(opening,totals.movements,month);
 }
 function node(tag, text, className) {
   const element = document.createElement(tag);
@@ -1811,7 +1843,7 @@ async function loadEntryPrints() {
   printCount = prints.length;
   printList.replaceChildren(...prints.map((print,index)=>{
     const item = node('details','','print-item');
-    item.append(node('summary',(index+1)+'. '+print.name));
+    item.append(node('summary',(index+1)+'. '+print.name+' · ID '+print.id.slice(0,8)));
     const remove = node('button','Remover print','quiet');
     remove.type = 'button';
     remove.addEventListener('click',async()=>{
@@ -1905,8 +1937,6 @@ function openSettlement(row) {
   settleForm.reset();
   settleForm.elements.settled_day.value = dateNow();
   settleError.hidden = true;
-  const symbol = row.currency === 'EUR' ? '€' : 'R$';
-  byId('settle-profit-label').textContent = 'Lucro ou prejuízo realizado ('+symbol+')';
   settleDialog.showModal();
 }
 byId('settle-cancel').addEventListener('click',()=>{
@@ -1924,7 +1954,6 @@ settleForm.addEventListener('submit',async event=>{
     await request({
       action:'settle-entry',
       id:selectedEntryId,
-      profit:parseMoney(settleForm.elements.profit.value),
       settled_day:settleForm.elements.settled_day.value
     });
     settleDialog.close();
@@ -1934,24 +1963,6 @@ settleForm.addEventListener('submit',async event=>{
     settleError.hidden = false;
   } finally { settleSubmit.disabled = false; }
 });
-function renderChart(opening,rows,month) {
-  const [year,m] = month.split('-').map(Number);
-  const days = new Date(Date.UTC(year,m,0)).getUTCDate();
-  const totals = Array(days).fill(0);
-  for (const row of rows) {
-    const day = cashDay(row);
-    if (day.startsWith(month)) totals[Number(day.slice(-2))-1]+=cashImpact(row);
-  }
-  let current=opening;
-  const values=[opening,...totals.map(n=>current+=n)];
-  const min=Math.min(...values), max=Math.max(...values);
-  const points=values.map((n,i)=>[8+i*604/days,max===min?82:148-(n-min)*132/(max-min)]);
-  const line=points.map(point=>point.map(v=>v.toFixed(2)).join(',')).join(' ');
-  byId('chart').innerHTML='<svg viewBox="0 0 620 166" preserveAspectRatio="none" role="img" aria-label="Evolução do saldo diário"><path d="M8 16H612 M8 82H612 M8 148H612" stroke="var(--line)" fill="none"/><polygon points="8,154 '+line+' 612,154" fill="var(--chart-fill)"/><polyline points="'+line+'" fill="none" stroke="var(--accent)" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>';
-  const axis=node('div','','axis');
-  axis.append(node('span','Abertura'),node('span','Dia '+days));
-  byId('chart').append(axis,node('p','Mín. '+money(min)+' · Máx. '+money(max),'chart-note'));
-}
 function openModal(mode,row) {
   if (!ledger.owner || busy) return;
   form.reset();
@@ -1959,16 +1970,17 @@ function openModal(mode,row) {
   byId('surebet-import').open = mode === 'entry' && !row;
   byId('surebet-status').textContent = '';
   byId('surebet-status').className = '';
-  modal={mode,id:row?.id ?? crypto.randomUUID(),month:monthInput.value,currency:mode==='entry'?(row ? (row.currency ?? 'BRL') : 'EUR'):'BRL'};
+  modal={mode,id:row?.id ?? crypto.randomUUID(),month:monthInput.value,currency:mode==='entry'?(row ? (row.currency ?? 'BRL') : 'BRL'):'BRL'};
   modal.imported = row?.surebet ? JSON.parse(row.surebet) : null;
   byId('surebet-fields').hidden = !modal.imported;
   fields.bookmakers.value = modal.imported?.bookmakers ?? '';
   fields.percent.value = modal.imported?.percent?.toLocaleString('pt-BR',{maximumFractionDigits:4}) ?? '';
   const movement=mode==='entry' || mode==='cash';
   byId('dialog-title').textContent=row?(mode==='entry'?'Editar entrada':'Editar movimento de caixa'):{
-    entry:'Nova entrada',cash:'Movimento de caixa',initial:'Banca inicial da operação',opening:'Abertura do mês',rate:'Cotação do dia',goal:'Meta mensal'
+    entry:'Nova entrada',cash:'Registrar custo operacional',initial:'Banca inicial da operação',opening:'Abertura do mês',rate:'Cotação do dia',goal:'Meta mensal'
   }[mode];
   byId('kind-label').hidden=mode!=='cash';
+  if (mode==='cash') fields.kind.value='cost';
   byId('date-label').hidden=!movement && mode!=='rate';
   byId('description-label').hidden=!movement;
   fields.amount.closest('label').hidden=mode==='rate';
@@ -2000,7 +2012,7 @@ function openModal(mode,row) {
   const existing = row?.amount ?? (mode==='initial'?initial:mode==='opening'?opening:mode==='goal'?ledger.settings['goal:'+modal.month]:null);
   fields.amount.value=existing==null?'':decimal(existing);
   fields.profit.value=row?.kind==='entry' && isSettled(row)?decimal(row.profit):'';
-  byId('description-caption').textContent=mode==='entry'?'Descrição (jogo e observações)':'Descrição do movimento';
+  byId('description-caption').textContent=mode==='entry'?'Descrição (jogo e observações)':mode==='cash'?'Descrição / CPF utilizado ou outra despesa':'Descrição do movimento';
   const amountSymbol = amountCurrency(row) === 'EUR' ? '€' : 'R$';
   const profitSymbol = modal.currency === 'EUR' ? '€' : 'R$';
   byId('amount-caption').textContent=mode==='entry'?'Valor total aplicado ('+amountSymbol+')':'Valor (R$)';

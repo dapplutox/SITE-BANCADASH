@@ -1307,7 +1307,7 @@ class BancadashHandler(BaseHTTPRequestHandler):
                 projected = None
             else:
                 currency = "EUR" if rate is not None else (
-                    previous["currency"] if previous else "EUR"
+                    previous["currency"] if previous else "BRL"
                 )
                 amount_currency = previous["amount_currency"] if previous else "BRL"
                 profit = checked_cents(payload.get("profit", 0), "lucro")
@@ -1517,15 +1517,20 @@ class BancadashHandler(BaseHTTPRequestHandler):
 
     def settle_entry(self, user, payload, status):
         movement_id = checked_id(payload.get("id"), "entrada")
-        if status == "settled":
-            profit = checked_cents(payload.get("profit"), "lucro")
-            settled_day = checked_day(
-                payload.get("settled_day") or date.today().isoformat()
-            )
-        else:
-            profit = 0
-            settled_day = None
         with self.db.connection() as connection:
+            row = connection.execute(
+                "SELECT projected FROM movements WHERE id = ? AND user_id = ? AND kind = 'entry'",
+                (movement_id, user["id"]),
+            ).fetchone()
+            if not row:
+                raise AppError(404, "Entrada não encontrada.")
+            if status == "settled":
+                submitted_profit = payload.get("profit")
+                profit = checked_cents(row["projected"] if submitted_profit is None else submitted_profit, "lucro")
+                settled_day = checked_day(payload.get("settled_day") or date.today().isoformat())
+            else:
+                profit = 0
+                settled_day = None
             cursor = connection.execute(
                 """
                 UPDATE movements SET status = ?, profit = ?, settled_day = ?, updated_at = ?
