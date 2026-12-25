@@ -1307,7 +1307,7 @@ class BancadashHandler(BaseHTTPRequestHandler):
                 projected = None
             else:
                 currency = "EUR" if rate is not None else (
-                    previous["currency"] if previous else "EUR"
+                    previous["currency"] if previous else "BRL"
                 )
                 amount_currency = previous["amount_currency"] if previous else "BRL"
                 profit = checked_cents(payload.get("profit", 0), "lucro")
