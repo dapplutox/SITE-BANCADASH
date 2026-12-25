@@ -1391,7 +1391,7 @@ function render() {
   const dailyStake = ledger.movements.filter(row=>row.kind==='entry' && cashDay(row)===day).reduce((sum,row)=>sum+toReais(row,row.amount),0);
   const roi = (value,stake) => stake>0 ? (value/stake*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%' : '—';
   byId('projected-day').textContent=money(projectedDay);
-  byId('roi-day').textContent='ROI diário: '+roi(projectedDay,dailyStake+pendingDayStake);
+  byId('roi-day').textContent='ROI diário: '+roi(projectedDay,dailyStake);
   byId('projected-month').textContent=money(projectedMonth);
   byId('roi-month').textContent='ROI mensal: '+roi(projectedMonth,totals.stakes);
   renderGoal(totals, month);
@@ -1963,7 +1963,7 @@ function openModal(mode,row) {
   fields.percent.value = modal.imported?.percent?.toLocaleString('pt-BR',{maximumFractionDigits:4}) ?? '';
   const movement=mode==='entry' || mode==='cash';
   byId('dialog-title').textContent=row?(mode==='entry'?'Editar entrada':'Editar movimento de caixa'):{
-    entry:'Nova entrada',cash:'Movimento de caixa',initial:'Banca inicial da operação',opening:'Abertura do mês',rate:'Cotação do dia',goal:'Meta mensal'
+    entry:'Nova entrada',cash:'Registrar custo operacional',initial:'Banca inicial da operação',opening:'Abertura do mês',rate:'Cotação do dia',goal:'Meta mensal'
   }[mode];
   byId('kind-label').hidden=mode!=='cash';
   if (mode==='cash') fields.kind.value='cost';
@@ -1998,7 +1998,7 @@ function openModal(mode,row) {
   const existing = row?.amount ?? (mode==='initial'?initial:mode==='opening'?opening:mode==='goal'?ledger.settings['goal:'+modal.month]:null);
   fields.amount.value=existing==null?'':decimal(existing);
   fields.profit.value=row?.kind==='entry' && isSettled(row)?decimal(row.profit):'';
-  byId('description-caption').textContent=mode==='entry'?'Descrição (jogo e observações)':'Descrição do movimento';
+  byId('description-caption').textContent=mode==='entry'?'Descrição (jogo e observações)':mode==='cash'?'Descrição / CPF utilizado ou outra despesa':'Descrição do movimento';
   const amountSymbol = amountCurrency(row) === 'EUR' ? '€' : 'R$';
   const profitSymbol = modal.currency === 'EUR' ? '€' : 'R$';
   byId('amount-caption').textContent=mode==='entry'?'Valor total aplicado ('+amountSymbol+')':'Valor (R$)';
