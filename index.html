@@ -6,6 +6,9 @@
 <title>Bancadash • Gestão de arbitragem esportiva</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script>
+// Evita que o navegador restaure uma posição antiga e deixe o painel fora da área visível.
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+window.addEventListener('pageshow', () => window.scrollTo(0, 0));
 const themeQuery = matchMedia('(prefers-color-scheme: dark)');
 let selectedTheme;
 try { selectedTheme = localStorage.getItem('panel-theme'); } catch {}
@@ -3174,6 +3177,7 @@ function showAuth(mode) {
 
 async function showDashboard() {
   await refresh();
+  window.scrollTo(0, 0);
   byId('login-panel').hidden = true;
   byId('dashboard').hidden = byId('navigation').hidden = byId('role').hidden = byId('sign-out').hidden = false;
   startMarketUpdates();
