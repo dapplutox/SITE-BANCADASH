@@ -3127,13 +3127,26 @@ function extractClipboardTable(text) {
   const total = rows.find(row=>row.length >= 8 && row.slice(0,5).every(cell=>!cell) && /^[A-Z]{3}$/i.test(row[7]));
   if (!outcomes.length || !total) return null;
   const [, game, tournament] = rows[0];
+  const legRows = outcomes.filter(row=>['EUR','USD','BRL'].includes(row[7].toUpperCase()));
+  const legCurrencies = [...new Set(legRows.map(row=>row[7].toUpperCase()))];
+  let projectedProfit = null;
+  let profitCurrency = null;
+  if (legRows.length >= 2 && legCurrencies.length === 1 && legRows.every(row =>
+      /^\d{1,5}(?:[.,]\d{1,6})?$/.test(row[2]) && sureBetNumber(row[5]) > 0)) {
+    const returns = legRows.map(row=>Math.round(sureBetNumber(row[5]) * Number(row[2].replace(',','.'))));
+    const totalStake = legRows.reduce((sum,row)=>sum+sureBetNumber(row[5]),0);
+    projectedProfit = Math.min(...returns)-totalStake;
+    profitCurrency = legCurrencies[0];
+  }
   const result = {
     description:[game,tournament].filter(Boolean).join(' · '),
     bookmakers:[...new Set(outcomes.map(row=>row[0]))].join(' / '),
     percent:parseSureBetPercent(outcomes[0][9] ?? ''),
     stake: { currency:total[7].toUpperCase(), cents:sureBetNumber(total[5]) },
     outcomes: outcomes.map(row=>({currency:row[7].toUpperCase(),cents:sureBetNumber(row[8])})),
-    legs: outcomes.filter(row=>['EUR','USD','BRL'].includes(row[7].toUpperCase())).map(row=>({
+    projected_profit:projectedProfit,
+    profit_currency:profitCurrency,
+    legs: legRows.map(row=>({
       house:row[0].slice(0,100),market:row[1].slice(0,120),odds:/^\d{1,5}(?:[.,]\d{1,6})?$/.test(row[2])?row[2]:'',
       currency:row[7].toUpperCase(),stake:sureBetNumber(row[5]) || null
     }))
@@ -3195,32 +3208,38 @@ function extractSureBet(text) {
 function applyImportedAmounts() {
   const imported = modal?.imported;
   if (!imported) return;
-  let rate;
-  try { rate = parseRate(fields.rate.value) / 10000; } catch {}
+  let eurRate;
+  try { eurRate = parseRate(fields.rate.value) / 10000; } catch {}
   const convert = (item,target) => {
     if (item.currency === target) return item.cents;
-    if (!rate) return undefined;
-    if (item.currency === 'EUR' && target === 'BRL') return Math.round(item.cents * rate);
-    if (item.currency === 'BRL' && target === 'EUR') return Math.round(item.cents / rate);
+    if (item.currency === 'EUR' && target === 'BRL' && eurRate) return Math.round(item.cents * eurRate);
+    if (item.currency === 'BRL' && target === 'EUR' && eurRate) return Math.round(item.cents / eurRate);
+    if (fxData?.rates?.[item.currency] && fxData?.rates?.[target]) {
+      return Math.round(item.cents * fxData.rates[target] / fxData.rates[item.currency]);
+    }
     return undefined;
   };
   const amount = imported.amount ?? (imported.stake ? convert(imported.stake,'BRL') : undefined);
-  const profits = imported.outcomes?.map(item=>convert(item,'EUR'));
-  const estimated = profits?.length && profits.every(Number.isFinite) ? Math.min(...profits) : undefined;
-  const profit = imported.profit ?? estimated;
+  const importedProfit = imported.projected_profit != null
+    ? convert({currency:imported.profit_currency || 'BRL',cents:imported.projected_profit},'BRL')
+    : imported.profit != null
+      ? convert({currency:imported.profit_currency || 'BRL',cents:imported.profit},'BRL')
+      : undefined;
+  const profits = imported.outcomes?.map(item=>convert(item,'BRL'));
+  const estimated = importedProfit ?? (profits?.length && profits.every(Number.isFinite) ? Math.min(...profits) : undefined);
   if (amount > 0 && (!fields.amount.value || fields.amount.value === imported.filledAmount)) {
     fields.amount.value = imported.filledAmount = decimal(amount);
   }
-  if (profit !== undefined && (!fields.projected.value || fields.projected.value === imported.filledProfit)) {
-    fields.projected.value = imported.filledProfit = decimal(profit);
+  if (estimated !== undefined && (!fields.projected.value || fields.projected.value === imported.filledProfit)) {
+    fields.projected.value = imported.filledProfit = decimal(estimated);
   }
   const missing = [];
   if (!fields.amount.value) missing.push('valor aplicado em reais');
-  if (fields.entryStatus.value === 'settled' && !fields.profit.value) missing.push('lucro realizado em euros');
+  if (fields.entryStatus.value === 'settled' && !fields.profit.value) missing.push('lucro realizado');
   byId('surebet-status').textContent = missing.length
     ? 'Complete ' + missing.join(' e ') + ' antes de salvar.'
     : estimated === undefined ? 'Confira os dados e a cotação antes de salvar.'
-    : 'A projeção usa o menor resultado copiado. Ao concluir a entrada, informe o lucro realizado.';
+    : 'Lucro projetado calculado automaticamente e convertido para reais. Ao concluir, o Bancadash usará esse valor como referência.';
 }
 function applySureBet(source, imported = extractSureBet(source)) {
   modal.imported = {...imported, source};
@@ -3238,9 +3257,14 @@ function applySureBet(source, imported = extractSureBet(source)) {
   if (imported.description) fields.description.value = imported.description.slice(0,fields.description.maxLength);
   applyImportedAmounts();
 }
-byId('surebet-fill').addEventListener('click',()=>{
-  try { applySureBet(byId('surebet-text').value.trim()); }
-  catch (error) {
+byId('surebet-fill').addEventListener('click',async()=>{
+  try {
+    const source=byId('surebet-text').value.trim();
+    const imported=extractSureBet(source);
+    if (imported.profit_currency && imported.profit_currency !== 'BRL') await ensureFxData();
+    applySureBet(source,imported);
+    applyImportedAmounts();
+  } catch (error) {
     const status = byId('surebet-status');
     status.textContent = error.message;
     status.className = 'error';
@@ -3248,7 +3272,7 @@ byId('surebet-fill').addEventListener('click',()=>{
 });
 fields.rate.addEventListener('input',applyImportedAmounts);
 fields.day.addEventListener('change',applyImportedAmounts);
-byId('surebet-page-form').addEventListener('submit',event=>{
+byId('surebet-page-form').addEventListener('submit',async event=>{
   event.preventDefault();
   if (busy) return;
   const source = byId('surebet-page-text').value.trim();
@@ -3256,9 +3280,11 @@ byId('surebet-page-form').addEventListener('submit',event=>{
   error.hidden = true;
   try {
     const imported = extractSureBet(source);
+    if (imported.profit_currency && imported.profit_currency !== 'BRL') await ensureFxData();
     openModal('entry');
     byId('surebet-text').value = source;
     applySureBet(source, imported);
+    applyImportedAmounts();
   } catch (failure) {
     error.textContent = failure.message;
     error.hidden = false;
