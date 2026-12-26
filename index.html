@@ -2327,6 +2327,10 @@ form.addEventListener('submit',async(event)=>{
   byId('form-error').hidden=true;
   try {
     const { mode,id,month,currency }=modal;
+    if (mode==='entry' && modal.imported?.profit_currency && modal.imported.profit_currency !== 'BRL') {
+      await ensureFxData();
+      applyImportedAmounts();
+    }
     const amount=mode==='rate'?0:parseMoney(fields.amount.value);
     if (mode==='rate') {
       await request({action:'rate',day:fields.day.value,rate:parseRate(fields.rate.value)});
@@ -2379,9 +2383,10 @@ byId('surebet-paste-open').addEventListener('click',()=>{
 function syncEntryStatus() {
   const entry = modal?.mode === 'entry';
   const settled = fields.entryStatus.value === 'settled';
+  const projectedIsAutomatic = modal?.imported?.projected_profit != null;
   byId('profit-label').hidden = !entry || !settled;
   fields.profit.required = entry && settled;
-  byId('projected-label').hidden = !entry || settled;
+  byId('projected-label').hidden = !entry || settled || projectedIsAutomatic;
 }
 fields.entryStatus.addEventListener('change',syncEntryStatus);
 const legList = byId('leg-list');
