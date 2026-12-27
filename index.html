@@ -3,8 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bancadash • Gestão de arbitragem esportiva</title>
+<title>ARBIX • Gestão de arbitragem esportiva</title>
+<meta name="description" content="ARBIX: gestão de arbitragem esportiva, com controle de entradas, banca e lucro.">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="application-name" content="ARBIX">
+<meta name="apple-mobile-web-app-title" content="ARBIX">
+<meta name="theme-color" content="#0c1b2a">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="ARBIX">
+<meta property="og:title" content="ARBIX • Gestão de arbitragem esportiva">
+<meta property="og:description" content="Controle de entradas, banca e lucro em um só painel.">
+<meta property="og:url" content="__ORIGIN__/">
+<meta property="og:image" content="__ORIGIN__/brand/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Símbolo e nome ARBIX">
+<meta name="twitter:card" content="summary_large_image">
 <script>
 // Evita que o navegador restaure uma posição antiga e deixe o painel fora da área visível.
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -902,11 +920,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   main { padding: 22px 14px 42px !important; }
   main#login-panel { margin: 22px auto 0 !important; padding: 24px !important; }
 }
+/* Símbolo ARBIX */
+.brand-mark { background: linear-gradient(145deg,#17354a,#0b1826); box-shadow: inset 0 0 0 1px #5eead438; }
+.brand-mark svg { width: 100%; height: 100%; }
 </style>
 </head>
 <body>
 <header><div class="bar">
-<div class="brand"><span class="brand-mark" aria-hidden="true">B</span><span class="brand-copy"><strong>Bancadash</strong><small>ARBITRAGEM ESPORTIVA</small></span></div>
+<div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M10 53 26.75 11.65 31.4 24.8 20 53Z" fill="#f4f8fa"/><path d="M29 11h8l17 42H44Z" fill="#2dd4bf"/><path d="m32 36 5.5 7-5.5 7-5.5-7Z" fill="#5eead4"/></svg></span><span class="brand-copy"><strong>ARBIX</strong><small>ARBITRAGEM ESPORTIVA</small></span></div>
 <nav id="navigation" aria-label="Seções" hidden><button class="nav" data-page="surebets" aria-current="page">Arbitragem</button><button class="nav" data-page="overview">Visão geral</button><details class="nav-more"><summary>Mais</summary><button class="nav" data-page="entries">Entradas</button><button class="nav" data-page="houses">Casas</button><button class="nav" data-page="import">Importar SureBet</button><button class="nav" data-page="converter">Conversor</button></details></nav>
 <div class="sidebar-note"><strong>Dados sincronizados</strong><span>Seus registros ficam salvos com segurança na sua conta.</span></div>
 <div class="account">
@@ -915,7 +936,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 </div>
 </div></header>
 <main id="login-panel">
-<h1 id="auth-title">Entrar no Bancadash</h1>
+<h1 id="auth-title">Entrar no ARBIX</h1>
 <p id="auth-status" role="status">Carregando…</p>
 <form id="auth-form" hidden>
 <label>Nome de usuário<input name="username" required minlength="3" maxlength="32" autocomplete="username" autocapitalize="none" spellcheck="false"><small id="username-hint" hidden>Use de 3 a 32 caracteres. Comece com letra ou número e use apenas letras sem acento, números, ponto, hífen ou sublinhado.</small></label>
@@ -1875,7 +1896,7 @@ byId('report-download').addEventListener('click',()=>{
   const url = URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'bancadash-'+month+'.csv';
+  link.download = 'arbix-'+month+'.csv';
   link.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
@@ -3237,7 +3258,7 @@ function applyImportedAmounts() {
   byId('surebet-status').textContent = missing.length
     ? 'Complete ' + missing.join(' e ') + ' antes de salvar.'
     : estimated === undefined ? 'Confira os dados e a cotação antes de salvar.'
-    : 'Lucro projetado calculado automaticamente e convertido para reais. Ao concluir, o Bancadash usará esse valor como referência.';
+    : 'Lucro projetado calculado automaticamente e convertido para reais. Ao concluir, o ARBIX usará esse valor como referência.';
 }
 function applySureBet(source, imported = extractSureBet(source)) {
   modal.imported = {...imported, source};
@@ -3428,7 +3449,7 @@ function showAuth(mode) {
   authMode = mode;
   const login = mode === 'login';
   const claim = mode === 'claim';
-  byId('auth-title').textContent = claim ? 'Vincular painel anterior' : login ? 'Entrar no Bancadash' : 'Criar conta';
+  byId('auth-title').textContent = claim ? 'Vincular painel anterior' : login ? 'Entrar no ARBIX' : 'Criar conta';
   authSubmit.textContent = claim ? 'Criar login e vincular' : login ? 'Entrar' : 'Criar conta';
   byId('auth-toggle').textContent = login ? 'Criar conta' : 'Voltar para o login';
   byId('claim-link').hidden = !login || !authState.claimOpen || authState.canClaim;
