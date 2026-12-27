@@ -24,6 +24,8 @@ from urllib.error import URLError
 from urllib.parse import parse_qs, quote, unquote, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
+import institucional
+
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.environ.get(
@@ -41,6 +43,10 @@ MONTH_RE = re.compile(r"^\d{4}-\d{2}$")
 ALLOWED_CURRENCIES = {"BRL", "EUR", "USD", "USDT"}
 ALLOWED_KINDS = {"entry", "cost", "deposit", "withdrawal"}
 LOG = logging.getLogger("bancadash")
+STATIC_FILES = {
+    "/arbix.css": ("arbix.css", "text/css; charset=utf-8"),
+    "/arbix.js": ("arbix.js", "text/javascript; charset=utf-8"),
+}
 # Domínio público (ex.: banca.seudominio.com). Vazio = uso somente local.
 DOMAIN = (
     os.environ.get("BANCADASH_DOMAIN") or os.environ.get("RAILWAY_PUBLIC_DOMAIN") or ""
@@ -781,7 +787,7 @@ def historical_rate_brl(currency, day):
 
 
 class BancadashHandler(BaseHTTPRequestHandler):
-    server_version = "Bancadash/1.0"
+    server_version = "ARBIX/1.0"
     sys_version = ""
 
     @property
@@ -919,6 +925,16 @@ class BancadashHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
+        if path in STATIC_FILES:
+            self.serve_static(*STATIC_FILES[path])
+            return
+        page = institucional.render(path)
+        if page is not None:
+            self.send_page(page)
+            return
+        if path == "/api/my-data":
+            self.export_data(self.require_user())
+            return
         if path == "/api/auth":
             user = self.current_user()
             self.respond_json(
@@ -961,6 +977,45 @@ class BancadashHandler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "same-origin")
         self.send_header("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' https://api.frankfurter.app; object-src 'none'; base-uri 'self'; frame-ancestors 'none'")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def send_page(self, body, content_type="text/html; charset=utf-8"):
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "same-origin")
+        self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def serve_static(self, name, content_type):
+        with open(os.path.join(ROOT, name), "rb") as source:
+            self.send_page(source.read(), content_type)
+
+    def export_data(self, user):
+        """Cópia dos dados do próprio usuário (LGPD). Somente leitura."""
+        queries = {
+            "conta": "SELECT username, created_at FROM users WHERE id = ?",
+            "configuracoes": "SELECT key, cents FROM settings WHERE user_id = ?",
+            "lancamentos": "SELECT * FROM movements WHERE user_id = ? ORDER BY day, created_at",
+            "casas": "SELECT * FROM houses WHERE user_id = ? ORDER BY name, account",
+            "prints": "SELECT id, movement_id, name, content_type, created_at FROM entry_prints WHERE user_id = ? ORDER BY created_at",
+        }
+        with self.db.connection() as connection:
+            data = {
+                key: [dict(row) for row in connection.execute(query, (user["id"],))]
+                for key, query in queries.items()
+            }
+        body = json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Disposition", 'attachment; filename="arbix-meus-dados.json"')
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "private, no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
         self.wfile.write(body)
 
@@ -1900,9 +1955,9 @@ def main():
     port = int(os.environ.get("PORT") or os.environ.get("BANCADASH_PORT", "8000"))
     import_database(DB_PATH)
     if not HOSTED and host not in ("127.0.0.1", "localhost", "::1"):
-        raise SystemExit("Por segurança, o Bancadash aceita apenas conexões locais.")
+        raise SystemExit("Por segurança, o ARBIX aceita apenas conexões locais.")
     server = BancadashServer((host, port))
-    print("Bancadash disponível em http://127.0.0.1:{0}".format(port))
+    print("ARBIX disponível em http://127.0.0.1:{0}".format(port))
     print("Banco SQLite: " + server.db.path)
     try:
         server.serve_forever()

@@ -1,4 +1,4 @@
-# Bancadash JP no Railway
+# ARBIX no Railway
 
 Precisa de uma conta em railway.com com um plano que permita volume (disco). Confira o preço no site.
 Rode um comando por vez, no Terminal do Mac.
