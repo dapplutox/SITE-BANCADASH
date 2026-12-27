@@ -4,12 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ARBIX • Gestão de arbitragem esportiva</title>
-<meta name="description" content="ARBIX — Arbitrage Management Platform. Controle de banca, surebets, apostas e histórico financeiro. Ferramenta de gestão, sem garantia de lucro.">
-<meta name="application-name" content="ARBIX">
-<meta name="theme-color" content="#0c1b2a">
-<meta property="og:title" content="ARBIX • Arbitrage Management Platform">
-<meta property="og:description" content="Controle. Estratégia. Inteligência.">
+<meta name="description" content="ARBIX: gestão de arbitragem esportiva, com controle de entradas, banca e lucro.">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="application-name" content="ARBIX">
+<meta name="apple-mobile-web-app-title" content="ARBIX">
+<meta name="theme-color" content="#0c1b2a">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="ARBIX">
+<meta property="og:title" content="ARBIX • Gestão de arbitragem esportiva">
+<meta property="og:description" content="Controle de entradas, banca e lucro em um só painel.">
+<meta property="og:url" content="__ORIGIN__/">
+<meta property="og:image" content="__ORIGIN__/brand/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Símbolo e nome ARBIX">
+<meta name="twitter:card" content="summary_large_image">
 <script>
 // Evita que o navegador restaure uma posição antiga e deixe o painel fora da área visível.
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -907,13 +920,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   main { padding: 22px 14px 42px !important; }
   main#login-panel { margin: 22px auto 0 !important; padding: 24px !important; }
 }
+/* Símbolo ARBIX */
+.brand-mark { background: linear-gradient(145deg,#17354a,#0b1826); box-shadow: inset 0 0 0 1px #5eead438; }
+.brand-mark svg { width: 100%; height: 100%; }
 </style>
 <link rel="stylesheet" href="/arbix.css">
 </head>
 <body class="arbix-app">
 <a class="skip-link" href="#login-panel" id="skip-link">Pular para o conteúdo</a>
 <header><div class="bar">
-<div class="brand"><span class="brand-mark"><img src="/favicon.svg" alt="" width="40" height="40"></span><span class="brand-copy"><strong>ARBIX</strong><small>ARBITRAGE MANAGEMENT PLATFORM</small></span></div>
+<div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M10 53 26.75 11.65 31.4 24.8 20 53Z" fill="#f4f8fa"/><path d="M29 11h8l17 42H44Z" fill="#2dd4bf"/><path d="m32 36 5.5 7-5.5 7-5.5-7Z" fill="#5eead4"/></svg></span><span class="brand-copy"><strong>ARBIX</strong><small>ARBITRAGE MANAGEMENT PLATFORM</small></span></div>
 <nav id="navigation" aria-label="Seções" hidden><button class="nav" data-page="surebets" aria-current="page">Arbitragem</button><button class="nav" data-page="overview">Visão geral</button><details class="nav-more"><summary>Mais</summary><button class="nav" data-page="entries">Entradas</button><button class="nav" data-page="houses">Casas</button><button class="nav" data-page="import">Importar SureBet</button><button class="nav" data-page="converter">Conversor</button></details></nav>
 <div class="sidebar-note"><strong>Dados sincronizados</strong><span>Seus registros ficam salvos com segurança na sua conta.</span></div>
 <div class="account">

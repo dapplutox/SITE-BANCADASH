@@ -786,6 +786,16 @@ def historical_rate_brl(currency, day):
     return int((value * 10000).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
 
+BRAND_FILES = {
+    "/favicon.ico": ("favicon.ico", "image/x-icon"),
+    "/site.webmanifest": ("site.webmanifest", "application/manifest+json"),
+    **{
+        "/brand/" + name: (name, "image/png")
+        for name in ("apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "og-image.png")
+    },
+}
+
+
 class BancadashHandler(BaseHTTPRequestHandler):
     server_version = "ARBIX/1.0"
     sys_version = ""
@@ -919,11 +929,8 @@ class BancadashHandler(BaseHTTPRequestHandler):
         if path == "/favicon.svg":
             self.serve_favicon()
             return
-        if path == "/favicon.ico":
-            self.send_response(302)
-            self.send_header("Location", "/favicon.svg")
-            self.send_header("Content-Length", "0")
-            self.end_headers()
+        if path in BRAND_FILES:
+            self.serve_brand_file(*BRAND_FILES[path])
             return
         if path in STATIC_FILES:
             self.serve_static(*STATIC_FILES[path])
@@ -970,6 +977,9 @@ class BancadashHandler(BaseHTTPRequestHandler):
                 body = source.read()
         except OSError:
             raise AppError(500, "O arquivo index.html não foi encontrado.")
+        # As prévias de compartilhamento exigem endereço absoluto.
+        origin = "https://" + DOMAIN if DOMAIN else ""
+        body = body.replace(b"__ORIGIN__", origin.encode("utf-8"))
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
@@ -1027,6 +1037,20 @@ class BancadashHandler(BaseHTTPRequestHandler):
             raise AppError(500, "O arquivo favicon.svg não foi encontrado.")
         self.send_response(200)
         self.send_header("Content-Type", "image/svg+xml")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "public, max-age=86400")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def serve_brand_file(self, name, content_type):
+        try:
+            with open(os.path.join(ROOT, "brand", name), "rb") as source:
+                body = source.read()
+        except OSError:
+            raise AppError(404, "Página não encontrada.")
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "public, max-age=86400")
         self.send_header("X-Content-Type-Options", "nosniff")
