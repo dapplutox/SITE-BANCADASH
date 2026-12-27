@@ -238,8 +238,8 @@ def checked_projected_profit(value):
         raise AppError(
             400,
             "Esta entrada não tem lucro projetado, por isso não foi concluída. "
-            "Abra Editar e preencha o lucro projetado; em uma surebet, "
-            "confirme as apostas ou informe os resultados em Registrar resultado.",
+            "Não foi possível calculá-lo: são necessárias pelo menos duas apostas "
+            "confirmadas, em resultados diferentes, com valor, odd e cotação.",
         )
     return checked_cents(value, "lucro projetado")
 
@@ -288,41 +288,46 @@ def surebet_stake_total_brl(legs):
     return checked_cents(total, "valor total aplicado", 1)
 
 
-def calculate_surebet(legs):
-    if len(legs) < 2 or any(leg["status"] != "confirmed" for leg in legs):
+def calculate_surebet(legs, rate_for=surebet_rate_brl):
+    """Lucro mínimo garantido, em centavos de real, a partir das apostas por casa.
+
+    Cada seleção é um resultado coberto (apostas na mesma seleção somam). Uma
+    perna sem seleção identificada conta como um resultado próprio, como nas
+    linhas da calculadora SureBet.
+    """
+    if len(legs) < 2 or any(leg.get("status") == "planned" for leg in legs):
         return None
     returns = {}
-    markets = set()
     total_stake = 0
-    for leg in legs:
-        selection = " ".join(leg["selection"].split()).casefold()
-        market = " ".join(leg["market"].split()).casefold()
-        if market == "resultado" or selection == "seleção não identificada":
+    for index, leg in enumerate(legs):
+        selection = " ".join(str(leg.get("selection") or "").split()).casefold()
+        if not selection or selection == "seleção não identificada":
+            selection = index
+        stake = leg.get("stake")
+        if stake is None or stake <= 0:
             return None
-        rate = surebet_rate_brl(leg)
-        if not selection or not market or rate is None or leg["stake"] is None:
-            return None
-        markets.add(market)
         try:
-            odds = Decimal(leg["odds"].replace(",", "."))
-        except (InvalidOperation, AttributeError):
+            odds = Decimal(str(leg.get("odds") or "").replace(",", "."))
+        except InvalidOperation:
+            return None
+        if not odds.is_finite() or odds < 1:
+            return None
+        rate = rate_for(leg)
+        if rate is None:
             return None
         stake_brl = int(
-            (Decimal(leg["stake"]) * Decimal(rate) / Decimal(10000)).quantize(
+            (Decimal(stake) * Decimal(rate) / Decimal(10000)).quantize(
                 Decimal("1"), rounding=ROUND_HALF_UP
             )
         )
         payout_brl = int(
-            (
-                Decimal(leg["stake"])
-                * odds
-                * Decimal(rate)
-                / Decimal(10000)
-            ).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+            (Decimal(stake) * odds * Decimal(rate) / Decimal(10000)).quantize(
+                Decimal("1"), rounding=ROUND_HALF_UP
+            )
         )
         total_stake += stake_brl
         returns[selection] = returns.get(selection, 0) + payout_brl
-    if len(returns) < 2 or len(markets) != 1:
+    if len(returns) < 2:
         return None
     return {
         "stake_brl": checked_cents(total_stake, "valor total aplicado", 1),
@@ -745,6 +750,34 @@ def fetch_public_json(url, source):
             return json.loads(response.read().decode("utf-8"))
     except (URLError, TimeoutError, json.JSONDecodeError, UnicodeDecodeError):
         raise AppError(502, "Não foi possível atualizar a cotação de " + source + ".")
+
+
+def historical_rate_brl(currency, day):
+    """Cotação da data para uma moeda, em reais com quatro casas (x10000)."""
+    day = min(day, date.today().isoformat())
+    try:
+        if currency == "USDT":
+            start = int(
+                datetime.fromisoformat(day).replace(tzinfo=timezone.utc).timestamp()
+            )
+            query = urlencode(
+                {"symbol": "USDTBRL", "interval": "1d", "limit": 1, "endTime": (start + 86399) * 1000}
+            )
+            data = fetch_public_json(
+                "https://data-api.binance.vision/api/v3/klines?" + query, "USDT/BRL"
+            )
+            value = Decimal(str(data[-1][4]))
+        else:
+            data = fetch_public_json(
+                "https://api.frankfurter.dev/v1/{0}?from={1}&to=BRL".format(day, currency),
+                currency + "/BRL",
+            )
+            value = Decimal(str(data["rates"]["BRL"]))
+    except (KeyError, IndexError, TypeError, ValueError, InvalidOperation):
+        raise AppError(502, "A cotação de " + currency + " para reais está incompleta.")
+    if not value.is_finite() or value <= 0:
+        raise AppError(502, "A cotação de " + currency + " para reais é inválida.")
+    return int((value * 10000).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
 
 class BancadashHandler(BaseHTTPRequestHandler):
@@ -1282,6 +1315,46 @@ class BancadashHandler(BaseHTTPRequestHandler):
         cents = checked_cents(payload.get("cents"), "configuração")
         self.upsert_setting(user["id"], key, cents)
 
+    def projected_profit(self, user_id, day, currency, legs, eur_rate=None):
+        """Lucro projetado na moeda da entrada, ou None se faltarem dados.
+
+        A cotação salva em cada aposta tem prioridade; sem ela, vale a do euro
+        salva para o dia e, por último, a referência de mercado da data.
+        """
+        if eur_rate is None:
+            with self.db.connection() as connection:
+                row = connection.execute(
+                    "SELECT cents FROM settings WHERE user_id = ? AND key = ?",
+                    (user_id, "fx:" + day),
+                ).fetchone()
+            eur_rate = row["cents"] if row else None
+        rates = {"BRL": 10000}
+        if eur_rate:
+            rates["EUR"] = eur_rate
+
+        def rate_for(leg):
+            code = leg.get("currency") or "BRL"
+            if code != "BRL" and leg.get("rate_brl"):
+                return leg["rate_brl"]
+            if code not in rates:
+                rates[code] = historical_rate_brl(code, day)
+            return rates[code]
+
+        calculation = calculate_surebet(legs, rate_for)
+        if not calculation:
+            return None
+        projected = calculation["projected_brl"]
+        if currency == "EUR":
+            # O painel converte esta coluna com a cotação do euro do dia.
+            if not eur_rate:
+                return None
+            projected = int(
+                (Decimal(projected) * 10000 / Decimal(eur_rate)).quantize(
+                    Decimal("1"), rounding=ROUND_HALF_UP
+                )
+            )
+        return projected
+
     def save_movement(self, user, payload):
         movement_id = checked_id(payload.get("id"), "lançamento")
         day = checked_day(payload.get("day"))
@@ -1312,6 +1385,7 @@ class BancadashHandler(BaseHTTPRequestHandler):
             if requested_status not in ("settled", "pending"):
                 raise AppError(400, "Status da entrada inválido.")
             status = "pending" if is_surebet_workflow else requested_status
+            legs = self.validate_legs(payload.get("legs", []))
             rate = None if is_surebet_workflow else payload.get("rate")
             if is_surebet_workflow:
                 currency = amount_currency = "BRL"
@@ -1325,6 +1399,20 @@ class BancadashHandler(BaseHTTPRequestHandler):
                 projected = payload.get("projected")
                 if projected is not None:
                     projected = checked_cents(projected, "lucro projetado")
+                # Em surebet o cálculo das apostas prevalece; nas demais
+                # entradas, só preenche o que veio vazio.
+                if legs and (surebet_payload is not None or projected is None):
+                    try:
+                        calculated = self.projected_profit(
+                            user["id"], day, currency, legs,
+                            rate if isinstance(rate, int) else None,
+                        )
+                    except AppError as error:
+                        # Sem cotação agora: salva mesmo assim e recalcula ao concluir.
+                        LOG.warning("Lucro projetado não calculado: %s", error)
+                        calculated = None
+                    if calculated is not None:
+                        projected = calculated
                 if status == "pending":
                     profit = 0
                 else:
@@ -1346,7 +1434,6 @@ class BancadashHandler(BaseHTTPRequestHandler):
                         raise AppError(400, "Informe a cotação do euro da entrada.")
                     rate = checked_cents(rate, "cotação", 1, 1000000)
                     rate_to_save = rate
-            legs = self.validate_legs(payload.get("legs", []))
             surebet = surebet_payload
             if surebet is not None:
                 if not isinstance(surebet, dict):
@@ -1539,28 +1626,33 @@ class BancadashHandler(BaseHTTPRequestHandler):
         movement_id = checked_id(payload.get("id"), "entrada")
         with self.db.connection() as connection:
             row = connection.execute(
-                "SELECT projected FROM movements WHERE id = ? AND user_id = ? AND kind = 'entry'",
+                "SELECT day, currency, legs, projected FROM movements WHERE id = ? AND user_id = ? AND kind = 'entry'",
                 (movement_id, user["id"]),
             ).fetchone()
-            if not row:
-                raise AppError(404, "Entrada não encontrada.")
-            if status == "settled":
-                submitted_profit = payload.get("profit")
-                profit = (
-                    checked_projected_profit(row["projected"])
-                    if submitted_profit is None
-                    else checked_cents(submitted_profit, "lucro")
-                )
-                settled_day = checked_day(payload.get("settled_day") or date.today().isoformat())
+        if not row:
+            raise AppError(404, "Entrada não encontrada.")
+        projected = row["projected"]
+        if status == "settled":
+            submitted_profit = payload.get("profit")
+            if submitted_profit is None:
+                if projected is None and row["legs"]:
+                    projected = self.projected_profit(
+                        user["id"], row["day"], row["currency"], json.loads(row["legs"])
+                    )
+                profit = checked_projected_profit(projected)
             else:
-                profit = 0
-                settled_day = None
+                profit = checked_cents(submitted_profit, "lucro")
+            settled_day = checked_day(payload.get("settled_day") or date.today().isoformat())
+        else:
+            profit = 0
+            settled_day = None
+        with self.db.connection() as connection:
             cursor = connection.execute(
                 """
-                UPDATE movements SET status = ?, profit = ?, settled_day = ?, updated_at = ?
+                UPDATE movements SET status = ?, profit = ?, projected = ?, settled_day = ?, updated_at = ?
                 WHERE id = ? AND user_id = ? AND kind = 'entry'
                 """,
-                (status, profit, settled_day, now_text(), movement_id, user["id"]),
+                (status, profit, projected, settled_day, now_text(), movement_id, user["id"]),
             )
             if cursor.rowcount == 0:
                 raise AppError(404, "Entrada não encontrada.")
