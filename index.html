@@ -924,24 +924,28 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .brand-mark { background: linear-gradient(145deg,#17354a,#0b1826); box-shadow: inset 0 0 0 1px #5eead438; }
 .brand-mark svg { width: 100%; height: 100%; }
 </style>
+<link rel="stylesheet" href="/arbix.css">
 </head>
-<body>
+<body class="arbix-app">
+<a class="skip-link" href="#login-panel" id="skip-link">Pular para o conteúdo</a>
 <header><div class="bar">
-<div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M10 53 26.75 11.65 31.4 24.8 20 53Z" fill="#f4f8fa"/><path d="M29 11h8l17 42H44Z" fill="#2dd4bf"/><path d="m32 36 5.5 7-5.5 7-5.5-7Z" fill="#5eead4"/></svg></span><span class="brand-copy"><strong>ARBIX</strong><small>ARBITRAGEM ESPORTIVA</small></span></div>
+<div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M10 53 26.75 11.65 31.4 24.8 20 53Z" fill="#f4f8fa"/><path d="M29 11h8l17 42H44Z" fill="#2dd4bf"/><path d="m32 36 5.5 7-5.5 7-5.5-7Z" fill="#5eead4"/></svg></span><span class="brand-copy"><strong>ARBIX</strong><small>ARBITRAGE MANAGEMENT PLATFORM</small></span></div>
 <nav id="navigation" aria-label="Seções" hidden><button class="nav" data-page="surebets" aria-current="page">Arbitragem</button><button class="nav" data-page="overview">Visão geral</button><details class="nav-more"><summary>Mais</summary><button class="nav" data-page="entries">Entradas</button><button class="nav" data-page="houses">Casas</button><button class="nav" data-page="import">Importar SureBet</button><button class="nav" data-page="converter">Conversor</button></details></nav>
 <div class="sidebar-note"><strong>Dados sincronizados</strong><span>Seus registros ficam salvos com segurança na sua conta.</span></div>
 <div class="account">
 <button type="button" id="theme-toggle" class="quiet" aria-pressed="false" aria-label="Modo escuro"><span id="theme-icon" aria-hidden="true">☾</span> Tema</button>
-<span id="role" class="chip" hidden></span><button type="button" id="sign-out" class="quiet" hidden>Sair</button>
+<span id="role" class="chip" hidden></span><button type="button" id="privacy-open" class="quiet" aria-haspopup="dialog" hidden>Privacidade</button><button type="button" id="sign-out" class="quiet" hidden>Sair</button>
 </div>
 </div></header>
 <main id="login-panel">
 <h1 id="auth-title">Entrar no ARBIX</h1>
+<p class="arbix-slogan">Controle. Estratégia. Inteligência.</p>
 <p id="auth-status" role="status">Carregando…</p>
 <form id="auth-form" hidden>
 <label>Nome de usuário<input name="username" required minlength="3" maxlength="32" autocomplete="username" autocapitalize="none" spellcheck="false"><small id="username-hint" hidden>Use de 3 a 32 caracteres. Comece com letra ou número e use apenas letras sem acento, números, ponto, hífen ou sublinhado.</small></label>
 <label>Senha<input name="password" type="password" required maxlength="128" autocomplete="current-password"><small id="password-hint" hidden>Use pelo menos 10 caracteres.</small></label>
 <p id="auth-error" class="error" role="alert" hidden></p>
+<p id="auth-legal" class="arbix-slogan" hidden>Ao criar a conta, você declara ter lido os <a href="/termos">Termos de Uso</a> e a <a href="/privacidade">Política de Privacidade</a>.</p>
 <button type="submit" class="primary" id="auth-submit">Entrar</button>
 </form>
 <div class="controls" id="auth-controls" hidden>
@@ -1179,6 +1183,33 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <div class="form-actions"><button type="button" class="secondary" id="house-cancel">Cancelar</button><button class="primary" type="submit">Salvar</button></div>
 </form>
 </dialog>
+<dialog id="privacy-dialog" aria-labelledby="privacy-title">
+<h2 id="privacy-title">Privacidade</h2>
+<p>Seus direitos sobre os dados da sua conta (LGPD).</p>
+<div class="privacy-actions">
+<a href="/api/my-data" download>Baixar meus dados</a>
+<a href="/contato#privacidade">Pedir correção ou exclusão da conta</a>
+<button type="button" data-cookie-preferences>Preferências de cookies e consentimento</button>
+<a href="/privacidade">Política de Privacidade</a>
+</div>
+<div class="form-actions"><button type="button" class="secondary" id="privacy-close">Fechar</button></div>
+</dialog>
+<footer class="arbix-footer"><p>O ARBIX é uma ferramenta de gerenciamento e não garante lucro. Surebets envolvem riscos, os resultados dependem dos dados registrados e resultados anteriores não garantem resultados futuros.</p><nav aria-label="Institucional"><a href="/sobre">Sobre</a><a href="/privacidade">Privacidade</a><a href="/termos">Termos de Uso</a><a href="/cookies">Cookies</a><a href="/reembolso">Reembolso</a><a href="/propriedade-intelectual">Propriedade intelectual</a><a href="/aviso-de-risco">Aviso sobre apostas</a><a href="/contato">Contato e suporte</a></nav><p>© ARBIX · Controle. Estratégia. Inteligência.</p></footer>
+<section id="cookie-banner" class="cookie-banner" aria-labelledby="cookie-title" hidden>
+<h2 id="cookie-title">Cookies</h2>
+<p>Usamos cookies e armazenamento local essenciais para o login e suas preferências. Não há rastreadores. <a href="/cookies">Política de Cookies</a></p>
+<div id="cookie-options" class="cookie-options" hidden>
+<label><input type="checkbox" checked disabled> Essenciais (sempre ativos)</label>
+<label><input type="checkbox" id="cookie-analytics"> Análise de uso (opcional; nenhum em uso hoje)</label>
+<div class="cookie-actions"><button type="button" id="cookie-save">Salvar preferências</button></div>
+</div>
+<div class="cookie-actions">
+<button type="button" id="cookie-accept">Aceitar todos</button>
+<button type="button" id="cookie-reject">Recusar não essenciais</button>
+<button type="button" id="cookie-customize" aria-expanded="false" aria-controls="cookie-options">Personalizar</button>
+</div>
+</section>
+<script src="/arbix.js" defer></script>
 
 <script>
 const byId = (id) => document.getElementById(id);
@@ -3455,6 +3486,7 @@ function showAuth(mode) {
   byId('claim-link').hidden = !login || !authState.claimOpen || authState.canClaim;
   byId('claim-button').hidden = !login || !authState.canClaim;
   byId('claim-note').hidden = !claim;
+  byId('auth-legal').hidden = login;
   byId('username-hint').hidden = byId('password-hint').hidden = login;
   authForm.elements.password.autocomplete = login ? 'current-password' : 'new-password';
   authForm.elements.password.minLength = login ? 1 : 10;
@@ -3469,6 +3501,8 @@ async function showDashboard() {
   window.scrollTo(0, 0);
   byId('login-panel').hidden = true;
   byId('dashboard').hidden = byId('navigation').hidden = byId('role').hidden = byId('sign-out').hidden = false;
+  byId('privacy-open').hidden = false;
+  byId('skip-link').href = '#dashboard';
   startMarketUpdates();
 }
 byId('auth-toggle').addEventListener('click',()=>showAuth(authMode === 'login' ? 'register' : 'login'));
