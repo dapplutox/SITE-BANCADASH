@@ -2263,7 +2263,7 @@ function openModal(mode,row) {
   const amountSymbol = amountCurrency(row) === 'EUR' ? '€' : 'R$';
   const profitSymbol = modal.currency === 'EUR' ? '€' : 'R$';
   byId('amount-caption').textContent=mode==='entry'?'Valor total aplicado ('+amountSymbol+')':'Valor (R$)';
-  byId('profit-caption').textContent='Lucro ou prejuízo realizado ('+profitSymbol+')';
+  byId('profit-caption').textContent='Lucro ou prejuízo realizado ('+profitSymbol+') · vazio usa o projetado';
   byId('projected-caption').textContent='Lucro projetado ('+profitSymbol+') · opcional';
   byId('hint').textContent={
     goal:'Use uma meta de lucro após custos para o mês selecionado.',
@@ -2341,7 +2341,7 @@ form.addEventListener('submit',async(event)=>{
     } else {
       await request({action:'movement',id,day:fields.day.value,description:fields.description.value,
         kind:mode==='entry'?'entry':fields.kind.value,amount,
-        profit:mode==='entry' && fields.entryStatus.value==='settled' ? parseMoney(fields.profit.value) : 0,
+        profit:mode==='entry' && fields.entryStatus.value==='settled' && fields.profit.value.trim() ? parseMoney(fields.profit.value) : undefined,
         status:mode==='entry' ? fields.entryStatus.value : undefined,
         projected:mode==='entry' && fields.projected.value.trim() ? parseMoney(fields.projected.value) : null,
         legs:mode==='entry' ? readLegs() : undefined,
@@ -2385,8 +2385,7 @@ function syncEntryStatus() {
   const settled = fields.entryStatus.value === 'settled';
   const projectedIsAutomatic = modal?.imported?.projected_profit != null;
   byId('profit-label').hidden = !entry || !settled;
-  fields.profit.required = entry && settled;
-  byId('projected-label').hidden = !entry || settled || projectedIsAutomatic;
+  byId('projected-label').hidden = !entry || projectedIsAutomatic;
 }
 fields.entryStatus.addEventListener('change',syncEntryStatus);
 const legList = byId('leg-list');
@@ -3240,7 +3239,6 @@ function applyImportedAmounts() {
   }
   const missing = [];
   if (!fields.amount.value) missing.push('valor aplicado em reais');
-  if (fields.entryStatus.value === 'settled' && !fields.profit.value) missing.push('lucro realizado');
   byId('surebet-status').textContent = missing.length
     ? 'Complete ' + missing.join(' e ') + ' antes de salvar.'
     : estimated === undefined ? 'Confira os dados e a cotação antes de salvar.'

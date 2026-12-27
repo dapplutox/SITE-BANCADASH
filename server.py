@@ -232,6 +232,18 @@ def checked_cents(value, label, minimum=None, maximum=100000000000):
     return value
 
 
+def checked_projected_profit(value):
+    """Lucro projetado usado como lucro realizado; nunca assume zero."""
+    if value is None:
+        raise AppError(
+            400,
+            "Esta entrada não tem lucro projetado, por isso não foi concluída. "
+            "Abra Editar e preencha o lucro projetado; em uma surebet, "
+            "confirme as apostas ou informe os resultados em Registrar resultado.",
+        )
+    return checked_cents(value, "lucro projetado")
+
+
 def checked_id(value, label="identificador"):
     if not isinstance(value, str) or not ID_RE.fullmatch(value):
         raise AppError(400, "Informe um " + label + " válido.")
@@ -1290,7 +1302,7 @@ class BancadashHandler(BaseHTTPRequestHandler):
         previous = None
         with self.db.connection() as connection:
             previous = connection.execute(
-                "SELECT currency, amount_currency, settled_day FROM movements WHERE id = ? AND user_id = ?",
+                "SELECT currency, amount_currency, settled_day, status, profit, projected FROM movements WHERE id = ? AND user_id = ?",
                 (movement_id, user["id"]),
             ).fetchone()
         rate_to_save = None
@@ -1310,13 +1322,21 @@ class BancadashHandler(BaseHTTPRequestHandler):
                     previous["currency"] if previous else "BRL"
                 )
                 amount_currency = previous["amount_currency"] if previous else "BRL"
-                profit = checked_cents(payload.get("profit", 0), "lucro")
                 projected = payload.get("projected")
                 if projected is not None:
                     projected = checked_cents(projected, "lucro projetado")
                 if status == "pending":
                     profit = 0
                 else:
+                    profit = payload.get("profit")
+                    if profit is not None:
+                        profit = checked_cents(profit, "lucro")
+                    elif previous and previous["status"] == "settled":
+                        profit = previous["profit"]
+                    else:
+                        if projected is None and previous:
+                            projected = previous["projected"]
+                        profit = checked_projected_profit(projected)
                     prior_settled_day = previous["settled_day"] if previous else None
                     settled_day = checked_day(
                         payload.get("settled_day") or prior_settled_day or day
@@ -1526,7 +1546,11 @@ class BancadashHandler(BaseHTTPRequestHandler):
                 raise AppError(404, "Entrada não encontrada.")
             if status == "settled":
                 submitted_profit = payload.get("profit")
-                profit = checked_cents(row["projected"] if submitted_profit is None else submitted_profit, "lucro")
+                profit = (
+                    checked_projected_profit(row["projected"])
+                    if submitted_profit is None
+                    else checked_cents(submitted_profit, "lucro")
+                )
                 settled_day = checked_day(payload.get("settled_day") or date.today().isoformat())
             else:
                 profit = 0
